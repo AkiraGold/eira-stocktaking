@@ -1,72 +1,103 @@
-# EIRA Stocktaking (Frontend)
+# EIRA Stocktaking
 
-Next.js frontend for stocktaking flows.
+Mobile-first frontend for inventory stocktaking against an EIRA backend. Pick an inventura, work through the item list, scan QR codes, mark items found / missing / moved, and add or link assets when something unexpected shows up.
 
-## Frontend
+Built for phones on the floor: home hub for the current inventura, scan / list / majetek flows, and a light settings panel (display mode, page size, etc.).
 
-### Run
+## What it does
+
+- **Home** — current inventura, jump into list / scan, find or add assets, settings + logout
+- **Inventura** — item feed with filters, sort, quick state actions, notes, location
+- **Scan** — camera QR flow with confirm / move / undo-style feedback
+- **Majetek** — search the asset register, link into inventura, or create new
+- Proxies same-origin `/api/*` to eira-api inventory (`API_BASE_URL` + `API_INVENTORY_PREFIX`)
+
+## Stack
+
+- **Frontend:** Next.js 15 (App Router), React 19, Tailwind CSS 3, Yarn
+- **Device:** Material Icons Round, `react-qr-barcode-scanner`, HEIC → JPEG via `heic2any`
+- **Backend (separate):** Spring Boot `eira-api` under `/eira/api/v1.0/inventory/*`
+
+## Setup
+
+Needs Node (LTS fine) and [Yarn](https://yarnpkg.com) 1.x.
+
+```bash
+git clone https://github.com/AkiraGold/eira-stocktaking.git
+cd eira-stocktaking
+
+yarn install
+```
+
+Create `.env` (or export when starting):
+
+```env
+API_BASE_URL="http://192.168.1.191:8080"
+API_INVENTORY_PREFIX="/eira/api/v1.0/inventory"
+
+# local eira-api
+#API_BASE_URL="http://localhost:8080"
+```
+
+If `API_BASE_URL` is unset, the server falls back to `http://localhost:8080`.
+If `API_INVENTORY_PREFIX` is unset, the default is `/eira/api/v1.0/inventory`.
+
+```bash
+yarn dev            # http://localhost:3000
+```
+
+Token access is expected (cookie / auth guard). Use the usual EIRA entry link (`/api/auth?token=…`) or the token flow on `/error` when testing.
+
+## Scripts
 
 ```bash
 yarn dev
+yarn build
+yarn start          # production; respects PORT / -p
+yarn lint
 ```
 
-App runs on `http://localhost:3000`.
+## Layout
 
-### Build
+```text
+src/
+  app/                  App Router pages + /api proxy
+    (inventory)/        Majetek / base-item detail
+    stocktakingList/    inventura pick, list, item, scan, link, new
+    api/                auth + catch-all proxy to API_BASE_URL
+  components/           atoms / molecules / organisms + guards
+  contexts/
+  hooks/
+  utils/                states, navigation, cache, images, …
+public/
+next.config.mjs
+package.json
+yarn.lock
+```
+
+## Deploy
 
 ```bash
+yarn install
 yarn build
 ```
 
-### Production start
-
-```bash
-yarn start
-```
-
-## Deployment (simple)
-
-```bash
-yarn
-yarn build
-```
-
-Copy these to the server:
+Ship at least:
 
 - `.next`
 - `public`
 - `next.config.mjs`
 - `package.json`
 - `yarn.lock`
-- `.env` (optional)
-
-Start app on server with API base URL:
+- `.env` (or set `API_BASE_URL` / `API_INVENTORY_PREFIX` in the process environment)
 
 ```bash
-API_BASE_URL=http://172.x.x.x:8090 yarn start
+API_BASE_URL=http://192.168.1.191:8080 yarn start
+# or systemd: Environment=PORT=3000 Environment=API_BASE_URL=...
 ```
 
-Use `.env` only when you want a backend URL different from fallback.
+Changing `API_BASE_URL` or `API_INVENTORY_PREFIX` only needs a process restart, not a rebuild. Browser calls stay on same-origin `/api/*`; the Node server forwards to eira-api.
 
-Example `.env`:
+## License
 
-```env
-API_BASE_URL="http://172.x.x.x:8090"
-```
-
-## API Connection
-
-Frontend calls local `/api/*` routes.
-
-Those routes are proxied by `src/app/api/[...path]/route.js` to backend `/api/inventory/*`.
-
-Backend base URL comes from `API_BASE_URL` when the server starts.
-If `API_BASE_URL` is not set, fallback is `http://localhost:8088`.
-To change API target, restart server with a new `API_BASE_URL` (no rebuild needed).
-
-## Backend (surface info)
-
-Backend service is a Spring Boot app (`eira-service`).
-
-Frontend expects backend inventory endpoints under `/api/inventory/*`.
-
+All rights reserved.

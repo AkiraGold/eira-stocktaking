@@ -1,4 +1,10 @@
-const API_BASE_URL = (process.env.API_BASE_URL || "http://localhost:8088")
+const API_BASE_URL = (process.env.API_BASE_URL || "http://localhost:8080")
+  .trim()
+  .replace(/\/$/, "");
+
+const API_INVENTORY_PREFIX = (
+  process.env.API_INVENTORY_PREFIX || "/eira/api/v1.0/inventory"
+)
   .trim()
   .replace(/\/$/, "");
 
@@ -6,7 +12,7 @@ function buildTargetUrl(baseUrl, pathSegments, requestUrl) {
   const joinedPath = (pathSegments || []).join("/");
   const incomingUrl = new URL(requestUrl);
   const targetUrl = new URL(
-    `${baseUrl}/api/inventory/${joinedPath}${incomingUrl.search}`
+    `${baseUrl}${API_INVENTORY_PREFIX}/${joinedPath}${incomingUrl.search}`
   );
   return targetUrl.toString();
 }
