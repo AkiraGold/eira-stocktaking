@@ -13,7 +13,7 @@ Built for phones on the floor: bottom nav (Přehled · Inventura · Scan · Maje
 - **Scan** — camera QR flow with confirm / move / undo feedback
 - **Majetek** — search the full asset register, link into inventura, or create new
 - **Profil** — user, theme, inventura display mode, offline download / pending sync
-- Proxies `/api/*` to the Spring inventory API (`API_BASE_URL`)
+- Proxies same-origin `/api/*` to eira-api inventory (`API_BASE_URL` + `API_INVENTORY_PREFIX`)
 - Optional offline queue for state changes when the signal drops
 
 ## Stack
@@ -21,7 +21,7 @@ Built for phones on the floor: bottom nav (Přehled · Inventura · Scan · Maje
 - **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4, Yarn
 - **Device:** Material Icons Round, `react-qr-barcode-scanner`, HEIC → JPEG via `heic2any`
 - **Offline:** IndexedDB wrapper + fetch queue in `src/offline/`
-- **Backend (separate):** Spring Boot `eira-service` under `/api/inventory/*`
+- **Backend (separate):** Spring Boot `eira-api` under `/eira/api/v1.0/inventory/*`
 
 ## Setup
 
@@ -37,18 +37,22 @@ yarn install
 Create `.env` (or export when starting):
 
 ```env
-API_BASE_URL="https://rest.example.eira.com"
-# local backend example:
-# API_BASE_URL="http://localhost:8090"
+API_BASE_URL="http://192.168.1.191:8080"
+API_INVENTORY_PREFIX="/eira/api/v1.0/inventory"
+
+# local eira-api
+#API_BASE_URL="http://localhost:8080"
 ```
 
-If `API_BASE_URL` is unset, the server falls back to `http://localhost:8088`.
+If `API_BASE_URL` is unset, the server falls back to `http://localhost:8080`.
+If `API_INVENTORY_PREFIX` is unset, the default is `/eira/api/v1.0/inventory`.
+From the app host, prefer the LAN API URL — the public `https://api.fmdemo…` name often fails hairpin NAT.
 
 ```bash
 yarn dev            # http://localhost:3000
 ```
 
-Token access is expected (cookie / auth guard). Use the usual EIRA entry link or the token flow on `/error` when testing.
+Token access is expected (cookie / auth guard). Use the usual EIRA entry link (`/api/auth?token=…`) or the token flow on `/error` when testing.
 
 ## Scripts
 
@@ -93,14 +97,14 @@ Ship at least:
 - `next.config.mjs`
 - `package.json`
 - `yarn.lock`
-- `.env` (or set `API_BASE_URL` in the process environment)
+- `.env` (or set `API_BASE_URL` / `API_INVENTORY_PREFIX` in the process environment)
 
 ```bash
-API_BASE_URL=http://172.x.x.x:8090 yarn start
+API_BASE_URL=http://192.168.1.191:8080 yarn start
 # or systemd: Environment=PORT=3000 Environment=API_BASE_URL=...
 ```
 
-Changing `API_BASE_URL` only needs a process restart, not a rebuild. Frontend browser calls stay on same-origin `/api/*`; the Node server forwards to the backend.
+Changing `API_BASE_URL` or `API_INVENTORY_PREFIX` only needs a process restart, not a rebuild. Browser calls stay on same-origin `/api/*`; the Node server forwards to eira-api.
 
 ## License
 
