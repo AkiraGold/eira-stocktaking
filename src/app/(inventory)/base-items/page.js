@@ -201,7 +201,9 @@ export default function BaseItemsPage() {
             <StocktakingItemCardSkeleton key={`${prefix}-${index}`} compact={isCompact} />
         ));
 
-    let statusLine = "Celá evidence majetku";
+    let statusLine = inventuraId
+        ? "Celá evidence majetku"
+        : "Celá evidence majetku · funguje i bez vybrané inventury";
     if (searchTerm) {
         statusLine = loading ? "Hledám v celé evidenci majetku…" : `Hledám v celé evidenci majetku · ${total} výsledků`;
         if (inventuraId && membership.loading) statusLine += " · ověřuji inventuru…";

@@ -47,29 +47,43 @@ function BlockScreen({ title, message }) {
       <p style={{ color: "var(--muted)", fontSize: 14, lineHeight: 1.5, maxWidth: 360, margin: 0 }}>
         {message}
       </p>
-      <Link
-        href="/stocktakingList"
-        style={{
-          marginTop: 8,
-          padding: "12px 20px",
-          borderRadius: 12,
-          background: "var(--ink-soft)",
-          color: "var(--on-ink)",
-          textDecoration: "none",
-          fontWeight: 600,
-          fontSize: 13,
-        }}
-      >
-        Seznam inventur
-      </Link>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", maxWidth: 280 }}>
+        <Link
+          href="/stocktakingList"
+          style={{
+            padding: "12px 20px",
+            borderRadius: 12,
+            background: "var(--ink-soft)",
+            color: "var(--on-ink)",
+            textDecoration: "none",
+            fontWeight: 600,
+            fontSize: 13,
+            textAlign: "center",
+          }}
+        >
+          Seznam inventur
+        </Link>
+        <Link
+          href="/base-items"
+          style={{
+            padding: "12px 20px",
+            borderRadius: 12,
+            background: "var(--surface)",
+            color: "var(--fg)",
+            border: "1px solid var(--line)",
+            textDecoration: "none",
+            fontWeight: 600,
+            fontSize: 13,
+            textAlign: "center",
+          }}
+        >
+          Procházet majetek
+        </Link>
+      </div>
     </div>
   );
 }
 
-/**
- * App-wide guard (like AuthGuard): inventura workflows need Zahájený selection.
- * Home and /stocktakingList stay open so the user can pick a new inventura.
- */
 export default function InventuraGuard({ children }) {
   const pathname = usePathname();
   const { selectedInventura, ready } = useSelectedInventura();
@@ -87,7 +101,7 @@ export default function InventuraGuard({ children }) {
     return (
       <BlockScreen
         title="Inventura není vybrána"
-        message="Nejprve vyberte aktivní inventuru ve stavu Zahájený v seznamu inventur."
+        message="Tato obrazovka patří k inventuře. Vyberte aktivní inventuru (Zahájený), nebo otevřete Majetek — evidence funguje i bez inventury."
       />
     );
   }

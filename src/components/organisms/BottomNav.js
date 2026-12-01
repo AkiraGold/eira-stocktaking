@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useSelectedInventura } from "@/hooks/useSelectedInventura";
 import { isInventuraActive } from "@/utils/inventuraEventStates";
-import { stocktakingListPath, scanPath, HOME_PATH } from "@/utils/inventoryNavigation";
+import { stocktakingListPath, HOME_PATH } from "@/utils/inventoryNavigation";
+// import { scanPath } from "@/utils/inventoryNavigation"; // centre scanner (commented out)
 
 export const BOTTOM_NAV_HEIGHT = 64;
 export const PROFILE_PATH = "/profile";
@@ -75,7 +76,7 @@ export default function BottomNav() {
     if (!visible) return null;
 
     const listHref = active ? stocktakingListPath(selectedInventura.id) : STOCKTAKING_PICKER_PATH;
-    const scanHref = active ? scanPath(selectedInventura.id) : STOCKTAKING_PICKER_PATH;
+    // const scanHref = active ? scanPath(selectedInventura.id) : STOCKTAKING_PICKER_PATH;
     const onList = /^\/stocktakingList(\/\d+)?\/?$/.test(pathname);
 
     return (
@@ -101,7 +102,7 @@ export default function BottomNav() {
                     margin: "0 auto",
                     width: "100%",
                     display: "grid",
-                    gridTemplateColumns: "repeat(5, 1fr)",
+                    gridTemplateColumns: "repeat(4, 1fr)",
                     alignItems: "end",
                     position: "relative",
                     overflow: "visible",
@@ -109,6 +110,7 @@ export default function BottomNav() {
             >
                 <NavItem href={HOME_PATH} icon="home" label="Přehled" active={pathname === HOME_PATH} />
                 <NavItem href={listHref} icon="checklist" label="Inventura" active={onList} />
+                {/* Centre scanner — commented out for now
                 <div style={{ position: "relative" }}>
                     <Link
                         href={scanHref}
@@ -138,6 +140,7 @@ export default function BottomNav() {
                         </span>
                     </Link>
                 </div>
+                */}
                 <NavItem href={BASE_ITEMS_PATH} icon="inventory_2" label="Majetek" active={pathname === BASE_ITEMS_PATH} />
                 <NavItem href={PROFILE_PATH} icon="person" label="Profil" active={pathname === PROFILE_PATH} />
             </div>

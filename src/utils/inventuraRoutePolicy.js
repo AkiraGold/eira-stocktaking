@@ -1,16 +1,16 @@
 /**
- * Default: every route needs Zahájený inventura.
- * Exceptions below only.
+ * Inventura-scoped routes need Zahájený selection.
+ * Home, majetek browse, picker, and profile stay open without it.
  */
 const EXEMPT_EXACT_PATHS = new Set([
-  "/stocktakingList", // výběr inventury (bez aktivní je jinak dead-end)
-  "/profile", // profil a nastavení nepotřebují inventuru
+  "/",
+  "/stocktakingList",
+  "/profile",
   "/error",
   "/unavailable",
 ]);
 
-/** Jen seznam základního RM — bez vazby na inventuru. */
-const EXEMPT_PREFIXES = ["/base-items"];
+const EXEMPT_PREFIXES = ["/base-items", "/itemList"];
 
 const STOCKTAKING_ID_PATH = /^\/stocktakingList\/(\d+)(?:\/|$)/;
 

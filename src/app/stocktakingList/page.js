@@ -28,6 +28,7 @@ export default function StocktakingOperationsList() {
     const [isOptionsModalOpen, setIsOptionsModalOpen] = useState(false);
     const { selectedInventura, selectInventura } = useSelectedInventura();
     const closedInventuraSelected = isInventuraClosed(selectedInventura);
+    const noInventuraSelected = !selectedInventura?.id;
 
     const [operations, total, loading, error] = useStocktakingLists({ 
         page,
@@ -62,12 +63,28 @@ export default function StocktakingOperationsList() {
         <div className="relative min-h-screen flex flex-col items-center">
             <main className="container" style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", padding: "1rem", flexDirection: "column", gap: "1rem" }}>
                 <HeadingCard
-                    heading="Seznam inventur"
+                    heading="Inventura"
                     leftActions={[headingBackAction(HOME_PATH)]}
                     rightActions={[
                         { icon: "sort", onClick: () => setIsOptionsModalOpen(true) }
                     ]}
                 />
+
+                {noInventuraSelected ? (
+                    <div
+                        style={{
+                            padding: "12px 14px",
+                            borderRadius: 12,
+                            background: "var(--accent-soft)",
+                            color: "var(--fg)",
+                            fontSize: 13,
+                            lineHeight: 1.45,
+                        }}
+                    >
+                        Žádná inventura není vybraná. Vyberte zahájenou inventuru níže.
+                        Majetek (záložka) funguje i bez výběru.
+                    </div>
+                ) : null}
 
                 {closedInventuraSelected && (
                     <div

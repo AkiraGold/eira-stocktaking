@@ -216,6 +216,54 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
         <div style={{ fontSize: 12, color: "var(--st-no)", lineHeight: 1.4 }}>{CLOSED_INVENTURA_MESSAGE}</div>
       ) : null}
 
+      {!inventura ? (
+        <>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.45 }}>
+            Inventura není vybraná. Majetek můžete prohlížet i bez ní; sken a seznam inventury vyžadují výběr.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Link
+              href="/stocktakingList"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                minHeight: 44,
+                borderRadius: 12,
+                background: "var(--accent)",
+                color: "var(--accent-ink)",
+                textDecoration: "none",
+                fontWeight: 700,
+                fontSize: 14,
+              }}
+            >
+              Vybrat inventuru
+            </Link>
+            <Link
+              href="/base-items"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                minHeight: 44,
+                borderRadius: 12,
+                background: "var(--surface-2)",
+                color: "var(--fg)",
+                border: "1px solid var(--line)",
+                textDecoration: "none",
+                fontWeight: 700,
+                fontSize: 14,
+              }}
+            >
+              <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>inventory_2</span>
+              Procházet majetek
+            </Link>
+          </div>
+        </>
+      ) : null}
+
       {active ? (
         progress.loading ? (
           <InventuraProgressSkeleton workflow={workflow} />
@@ -443,7 +491,9 @@ export default function Home() {
           workflow={workflow}
         />
 
-        <LocationCard location={location} onChange={changeLocation} />
+        {inventuraActive || !selectedInventura ? (
+          <LocationCard location={location} onChange={changeLocation} />
+        ) : null}
 
         {inventuraActive ? (
           <Link
