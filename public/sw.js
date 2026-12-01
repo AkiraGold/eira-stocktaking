@@ -1,13 +1,14 @@
 /* EIRA stocktaking — shell + static cache for reopen without network. */
-const SHELL = "eira-shell-v2";
-const STATIC = "eira-static-v2";
+const SHELL = "eira-shell-v3";
+const STATIC = "eira-static-v3";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => cache.addAll([OFFLINE_URL, "/fonts/MaterialIconsRound.woff2"]))
+      // Fonts are hashed under /_next/static/media (bundled); cache-first picks them up on use.
+      .then((cache) => cache.addAll([OFFLINE_URL]))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
