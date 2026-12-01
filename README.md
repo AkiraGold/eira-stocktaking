@@ -34,19 +34,13 @@ cd eira-stocktaking
 yarn install
 ```
 
-Create `.env` (or export when starting):
-
-```env
-API_BASE_URL="http://192.168.1.191:8080"
-API_INVENTORY_PREFIX="/eira/api/v1.0/inventory"
-
-# local eira-api
-#API_BASE_URL="http://localhost:8080"
-```
+Copy `.env.example` to `.env` (or export when starting) and adjust. See that file for API + brand options.
 
 If `API_BASE_URL` is unset, the server falls back to `http://localhost:8080`.
 If `API_INVENTORY_PREFIX` is unset, the default is `/eira/api/v1.0/inventory`.
 From the app host, prefer the LAN API URL — the public `https://api.fmdemo…` name often fails hairpin NAT.
+
+Brand colors are the four `THEME_*` vars in `.env` (quote hex — unquoted `#` is a comment). Omit them for default teal. Restart after changing env (no rebuild).
 
 ```bash
 yarn dev            # http://localhost:3000
