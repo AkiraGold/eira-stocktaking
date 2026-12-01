@@ -37,7 +37,7 @@ export default function AuthGuard({ children }) {
       setIsAuth(authenticated);
 
       if (!authenticated) {
-        if (pathname !== "/error") {
+        if (pathname !== "/error" && pathname !== "/offline") {
           router.push("/error");
         }
         setIsLoading(false);
@@ -67,7 +67,7 @@ export default function AuthGuard({ children }) {
     checkAuthAndBackend();
   }, [pathname, router]);
 
-  if (pathname === "/error" || pathname === "/unavailable") {
+  if (pathname === "/error" || pathname === "/offline" || pathname === "/unavailable") {
     return children;
   }
 

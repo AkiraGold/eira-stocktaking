@@ -10,8 +10,8 @@
  *   platí jeho (první uložená) změna, naše se neodešle a uživatel dostane upozornění.
  * - Zakládání předmětů, fotky, přílohy, mazání a propojování bez signálu nejdou.
  *
- * Omezení: aplikace musí být otevřená (načtená) už se signálem. Znovunačtení stránky bez signálu
- * vyžaduje service worker, který zatím není.
+ * Omezení: poprvé otevřete se signálem (SW uloží shell + /_next/static). Pak F5 offline na
+ * už navštívené stránce může projít; /api jde přes IndexedDB, ne přes SW.
  */
 import { clearOfflineDatabase, getEventItems, getItem, kvGet, kvSet, putItems, stripKey } from "@/offline/db";
 import { INVENTORY_STATES } from "@/utils/inventoryStates";

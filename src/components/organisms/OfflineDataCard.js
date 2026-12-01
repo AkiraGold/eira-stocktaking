@@ -73,7 +73,8 @@ export default function OfflineDataCard({ inventura }) {
             ) : null}
             <div style={{ fontSize: 12, color: "var(--muted)", fontStyle: "italic", lineHeight: 1.4 }}>
                 Bez signálu jde měnit stav, přesouvat a psát poznámky. Fotky a zakládání předmětů jen online
-                (náhledy se do telefonu nestahují). Aplikaci otevřete ještě se signálem a nechte ji otevřenou.
+                (náhledy se do telefonu nestahují). Poprvé otevřete se signálem — pak jde stránku obnovit i
+                offline (service worker).
             </div>
         </div>
     );
