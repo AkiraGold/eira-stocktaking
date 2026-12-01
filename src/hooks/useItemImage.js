@@ -1,5 +1,6 @@
 import React from "react";
 import { SHOW_DEV_SETTINGS } from "@/utils/devFlags";
+import { useOfflineStatus } from "@/offline/useOfflineStatus";
 
 const getImageDebugDelayMs = () => {
   if (typeof window === "undefined") return 0;
@@ -46,6 +47,7 @@ export function useItemImage({
   lazyUrlBuilder = (id) => `/api/objects/${id}/thumbnail`,
   observerRootMargin = "200px 0px",
 }) {
+  const { online } = useOfflineStatus();
   const containerRef = React.useRef(null);
   const [isVisible, setIsVisible] = React.useState(false);
   const [debugDelayMs, setDebugDelayMs] = React.useState(() => getImageDebugDelayMs());
@@ -102,7 +104,7 @@ export function useItemImage({
   }, [enableLazyImageFetch, itemImage, itemId, observerRootMargin]);
 
   const inlineImageSrc = normalizeInlineImage(itemImage);
-  const shouldAttemptIdFallback = !inlineImageSrc && !!itemId && fetchByIdWhenMissing;
+  const shouldAttemptIdFallback = online && !inlineImageSrc && !!itemId && fetchByIdWhenMissing;
 
   const shouldUseIdFallback =
     shouldAttemptIdFallback && delayReady && (enableLazyImageFetch ? isVisible : true);
@@ -116,10 +118,12 @@ export function useItemImage({
   const isWaitingForIdImage =
     shouldAttemptIdFallback && (enableLazyImageFetch ? (!isVisible || !delayReady) : !delayReady);
   const isWaitingForLazyImage = isWaitingForIdImage;
+  const imageUnavailableOffline = !online && !inlineImageSrc && !!itemId && fetchByIdWhenMissing;
 
   return {
     containerRef,
     imageSrc,
     isWaitingForLazyImage,
+    imageUnavailableOffline,
   };
 }

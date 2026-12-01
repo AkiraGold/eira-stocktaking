@@ -14,6 +14,7 @@ function ThumbMedia({
   showImage,
   showLoadingPlaceholder,
   showNoImagePlaceholder,
+  imageUnavailableOffline = false,
   onLoad,
   onError,
   size,
@@ -65,8 +66,13 @@ function ThumbMedia({
         />
       ) : null}
       {showNoImagePlaceholder ? (
-        <span className="material-icons-round" style={{ fontSize: fullWidth ? 28 : 20 }} aria-hidden="true">
-          image_not_supported
+        <span
+          className="material-icons-round"
+          style={{ fontSize: fullWidth ? 28 : 20 }}
+          aria-hidden="true"
+          title={imageUnavailableOffline ? "Foto jen online" : undefined}
+        >
+          {imageUnavailableOffline ? "cloud_off" : "image_not_supported"}
         </span>
       ) : null}
     </div>
@@ -90,7 +96,7 @@ export default function StocktakingItemCard({
   const [imageError, setImageError] = React.useState(false);
   const imageRef = React.useRef(null);
   const knownHasImage = item?.hasImage === true;
-  const { containerRef, imageSrc, isWaitingForLazyImage } = useItemImage({
+  const { containerRef, imageSrc, isWaitingForLazyImage, imageUnavailableOffline } = useItemImage({
     itemId: item?.id,
     itemImage: item?.image,
     enableLazyImageFetch: enableLazyImageFetch && knownHasImage,
@@ -129,6 +135,7 @@ export default function StocktakingItemCard({
     showImage,
     showLoadingPlaceholder,
     showNoImagePlaceholder,
+    imageUnavailableOffline,
     onLoad: () => setImageLoaded(true),
     onError: () => setImageError(true),
   };

@@ -81,7 +81,7 @@ export default function PictureInput({ label, onChange, value, editMode = false,
         return () => URL.revokeObjectURL(preview);
     }, [value, preview]);
 
-    const { containerRef, imageSrc, isWaitingForLazyImage } = useItemImage({
+    const { containerRef, imageSrc, isWaitingForLazyImage, imageUnavailableOffline } = useItemImage({
         itemId,
         itemImage: preview,
         compact: false,
@@ -232,7 +232,20 @@ export default function PictureInput({ label, onChange, value, editMode = false,
                             }}
                         />
                     ) : (
-                        <span style={{ color: 'var(--fg)', opacity: "50%", fontSize: 32 }} className="material-icons-round">image_not_supported</span>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 12 }}>
+                            <span
+                                style={{ color: "var(--fg)", opacity: "50%", fontSize: 32 }}
+                                className="material-icons-round"
+                                aria-hidden="true"
+                            >
+                                {imageUnavailableOffline ? "cloud_off" : "image_not_supported"}
+                            </span>
+                            {imageUnavailableOffline ? (
+                                <span style={{ fontSize: 12, color: "var(--muted)", textAlign: "center" }}>
+                                    Foto jen online
+                                </span>
+                            ) : null}
+                        </div>
                     )
                 )}
                 <div
