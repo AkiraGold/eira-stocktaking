@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import "@/offline/OfflineBoot";
-import { getAuthHeadersSafe, isAuthenticated } from "@/utils/token";
+import { isAuthenticated } from "@/utils/token";
+import { loadCurrentUser } from "@/hooks/useCurrentUser";
 
 function LoadingScreen() {
   return (
@@ -44,34 +45,18 @@ export default function AuthGuard({ children }) {
       }
 
       try {
-        const response = await fetch("/api/user/current", {
-          method: "GET",
-          headers: getAuthHeadersSafe(),
-          cache: "no-store",
-        });
-
-        if (response.status === 401) {
+        // Prefer cache on tab switches; force only when we have no user yet.
+        await loadCurrentUser({ force: false });
+        if (pathname === "/unavailable") {
+          router.push("/");
+        }
+      } catch (err) {
+        if (err?.status === 401) {
           setIsAuth(false);
           if (pathname !== "/error") {
             router.push("/error");
           }
-          setIsLoading(false);
-          return;
-        }
-
-        if (!response.ok) {
-          if (pathname !== "/unavailable") {
-            router.push("/unavailable");
-          }
-          setIsLoading(false);
-          return;
-        }
-
-        if (pathname === "/unavailable") {
-          router.push("/");
-        }
-      } catch (_err) {
-        if (pathname !== "/unavailable") {
+        } else if (pathname !== "/unavailable") {
           router.push("/unavailable");
         }
       } finally {

@@ -40,7 +40,19 @@ const CACHED_READS = [
     /^\/api\/states$/,
     /^\/api\/object-types$/,
     /^\/api\/events$/,
+    /^\/api\/events\/\d+\/progress$/,
 ];
+
+function isAbortError(err) {
+    return err?.name === "AbortError";
+}
+
+/** Only flip app offline when the browser says we're offline (not on flaky/aborted requests). */
+function markOfflineIfBrowserOffline() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        setState({ online: false });
+    }
+}
 
 const OFFLINE_MESSAGE = "Bez signálu nelze tuto akci provést. Zkuste to znovu po připojení.";
 
@@ -342,8 +354,8 @@ async function handleApi(input, init, path, method) {
                     res.clone().json().then((saved) => putItems(body.eventId ?? body.stocktakingId, [saved])).catch(() => {});
                 }
                 return res;
-            } catch (_e) {
-                setState({ online: false });
+            } catch (e) {
+                if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
         }
         const merged = await enqueueUpdate(body);
@@ -358,8 +370,8 @@ async function handleApi(input, init, path, method) {
                     res.clone().json().then((data) => putItems(body.eventId, data?.items || [])).catch(() => {});
                 }
                 return res;
-            } catch (_e) {
-                setState({ online: false });
+            } catch (e) {
+                if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
         }
         return json(await localFeed(body));
@@ -373,8 +385,8 @@ async function handleApi(input, init, path, method) {
                     res.clone().json().then((data) => data && putItems(body.eventId, [data])).catch(() => {});
                 }
                 return res;
-            } catch (_e) {
-                setState({ online: false });
+            } catch (e) {
+                if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
         }
         const local = path === "/api/objects/by-id" ? await getItem(body.eventId, body.id) : await localByQr(body);
@@ -382,12 +394,14 @@ async function handleApi(input, init, path, method) {
         return json({ message: "Předmět není v datech staženích do telefonu.", offline: true }, 404);
     }
 
-    if (CACHED_READS.some((re) => re.test(path))) {
+    // path may include ?query for progress cache key
+    const pathForCacheMatch = path.split("?")[0];
+    if (CACHED_READS.some((re) => re.test(pathForCacheMatch))) {
         if (!offline) {
             try {
                 return await networkThenStore(input, init, method, path, bodyText);
-            } catch (_e) {
-                setState({ online: false });
+            } catch (e) {
+                if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
         }
         return cachedResponse(method, path, bodyText);
@@ -398,7 +412,7 @@ async function handleApi(input, init, path, method) {
     try {
         return await originalFetch(input, init);
     } catch (e) {
-        setState({ online: false });
+        if (!isAbortError(e)) markOfflineIfBrowserOffline();
         return offlineError();
     }
 }
@@ -417,7 +431,9 @@ export function installOfflineFetch() {
             return originalFetch(input, init);
         }
         const method = String(init?.method || (typeof input !== "string" && input.method) || "GET").toUpperCase();
-        return handleApi(input, init, url.pathname, method);
+        // Keep query string so progress?buildingId= caches per building.
+        const apiPath = `${url.pathname}${url.search || ""}`;
+        return handleApi(input, init, apiPath, method);
     };
 
     const goOnline = () => {

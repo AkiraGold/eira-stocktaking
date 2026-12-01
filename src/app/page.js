@@ -418,7 +418,7 @@ export default function Home() {
   const { inventoryDisplayMode } = useSettings();
   const { user } = useCurrentUser();
   const { online } = useOfflineStatus();
-  const { buildings } = useBuildings();
+  const { buildings, loading: buildingsLoading } = useBuildings();
   const setLocationStorage = useSetLocation();
   const [location, setLocation] = useState(readStoredLocation);
 
@@ -426,9 +426,12 @@ export default function Home() {
   const closedInventuraSelected = isInventuraClosed(selectedInventura);
   const workflow = inventoryDisplayMode === INVENTORY_DISPLAY_MODE.WORKFLOW;
   const eventId = inventuraActive ? selectedInventura.id : null;
-  const progress = useInventuraProgress(eventId, location, inventoryDisplayMode);
   const buildingId = location?.building ?? (Array.isArray(buildings) && buildings.length ? buildings[0].id : null);
-  const roomsProgress = useRoomsProgress(online ? eventId : null, buildingId, workflow);
+  // Wait for buildings so card+rooms share one /progress?buildingId= call
+  const progressEventId = eventId && (!buildingsLoading || location?.building) ? eventId : null;
+  const progress = useInventuraProgress(progressEventId, buildingId);
+  // Keep rooms mounted offline — progress cache / offline kv still has numbers.
+  const roomsProgress = useRoomsProgress(progressEventId, buildingId, workflow);
 
   const changeLocation = (loc) => {
     setLocation(loc);
@@ -517,9 +520,12 @@ export default function Home() {
           </Link>
         ) : null}
 
-        {inventuraActive && online ? (
+        {inventuraActive ? (
           <>
-            <div style={{ ...labelStyle, marginTop: 4 }}>Místnosti v inventuře</div>
+            <div style={{ ...labelStyle, marginTop: 4 }}>
+              Místnosti v inventuře
+              {!online ? <span style={{ fontWeight: 500, color: "var(--muted)" }}> · z mezipaměti</span> : null}
+            </div>
             <RoomsList
               rooms={roomsProgress.rooms}
               loading={roomsProgress.loading}

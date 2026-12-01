@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getAuthHeadersSafe, isAuthenticated } from '@/utils/token';
+import { invalidateInventuraProgress } from '@/utils/inventuraProgressCache';
 
 export function useStocktakingItem(id, eventId) {
   const [item, setItem] = useState(null);
@@ -205,6 +206,7 @@ export function useUpdateInventoryObject(eventId) {
         const errorText = await res.text();
         throw new Error(`Failed to update item - HTTP ${res.status}: ${errorText || res.statusText}`);
       }
+      invalidateInventuraProgress(eventId ?? itemWithEventId.eventId ?? itemWithEventId.stocktakingId);
       setSuccess(true);
       return await res.json();
     } catch (err) {
