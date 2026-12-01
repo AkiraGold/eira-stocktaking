@@ -369,6 +369,31 @@ function isUpstreamDown(res) {
     return Boolean(res && typeof res.status === "number" && res.status >= 502);
 }
 
+/** Server snapshot must not wipe local edits still waiting in the sync queue. */
+async function putItemsPreservePending(eventId, serverItems) {
+    if (!serverItems?.length || eventId == null) return;
+    await loadQueue();
+    const locals = await getEventItems(eventId);
+    const localById = new Map(locals.map((it) => [Number(it.id), it]));
+    const queuedIds = new Set(
+        queue.filter((op) => Number(op.eventId) === Number(eventId)).map((op) => Number(op.id))
+    );
+    const merged = serverItems.map((it) => {
+        if (it?.id == null) return it;
+        const id = Number(it.id);
+        const local = localById.get(id);
+        if (!local || (!local.pendingSync && !queuedIds.has(id))) return it;
+        return {
+            ...it,
+            state: local.state ?? it.state,
+            note: local.note ?? it.note,
+            location: local.location ?? it.location,
+            pendingSync: true,
+        };
+    });
+    await putItems(eventId, merged);
+}
+
 async function handleApi(input, init, path, method) {
     const bodyText = typeof init?.body === "string" ? init.body : "";
     const body = method === "POST" ? parseBody(init) : {};
@@ -411,7 +436,7 @@ async function handleApi(input, init, path, method) {
                     if (res.ok) {
                         res.clone()
                             .json()
-                            .then((data) => putItems(body.eventId, data?.items || []))
+                            .then((data) => putItemsPreservePending(body.eventId, data?.items || []))
                             .catch(() => {});
                     }
                     return res;
@@ -433,7 +458,7 @@ async function handleApi(input, init, path, method) {
                     if (res.ok && body.eventId) {
                         res.clone()
                             .json()
-                            .then((data) => data && putItems(body.eventId, [data]))
+                            .then((data) => data && putItemsPreservePending(body.eventId, [data]))
                             .catch(() => {});
                     }
                     return res;
@@ -507,6 +532,10 @@ export function installOfflineFetch() {
     loadQueue().then(() => flushQueue());
 }
 
+export function isSimulatedOffline() {
+    return simulatedOffline();
+}
+
 /** Ruční přepnutí simulace výpadku (jen pro test v prohlížeči). */
 export function setSimulatedOffline(value) {
     try {
@@ -578,7 +607,7 @@ export async function downloadInventura(eventId, onProgress) {
             if (!res.ok) throw new Error(`Stažení se nepodařilo (HTTP ${res.status}).`);
             const data = await res.json();
             const items = data?.items || [];
-            await putItems(eventId, items);
+            await putItemsPreservePending(eventId, items);
             loaded += items.length;
             total = Number(data?.total) || total;
             setState({ downloading: { loaded, total } });

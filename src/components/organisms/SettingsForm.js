@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import ButtonGroup from "../atoms/ButtonGroup";
 import { useSettings } from "@/hooks/useSettings";
 import { INVENTORY_DISPLAY_MODE } from "@/utils/inventoryStates";
 import { SHOW_DEV_SETTINGS } from "@/utils/devFlags";
 import { THEME } from "@/utils/theme";
+import { isSimulatedOffline, setSimulatedOffline } from "@/offline/offlineFetch";
+import { useOfflineStatus } from "@/offline/useOfflineStatus";
 
 const yesNoOptions = [
   { value: false, label: "Ne", icon: "close" },
@@ -70,6 +72,13 @@ export function SettingsForm({ layout = "stack" } = {}) {
     theme,
     setTheme,
   } = useSettings();
+  const { online } = useOfflineStatus();
+  const [simulateOffline, setSimulateOffline] = useState(false);
+
+  useEffect(() => {
+    if (!SHOW_DEV_SETTINGS) return;
+    setSimulateOffline(isSimulatedOffline());
+  }, [online]);
 
   const cards = layout === "cards";
   const wrap = (key, node) =>
@@ -190,6 +199,27 @@ export function SettingsForm({ layout = "stack" } = {}) {
   ];
 
   if (SHOW_DEV_SETTINGS) {
+    groups.push(
+      wrap(
+        "dev-offline",
+        <>
+          <div style={labelStyle}>Dev: Simulovat výpadek signálu</div>
+          <ButtonGroup
+            options={yesNoOptions}
+            value={simulateOffline}
+            onChange={(value) => {
+              setSimulateOffline(value);
+              setSimulatedOffline(value);
+            }}
+            iconPosition="left"
+            orientation="horizontal"
+          />
+          <div style={hintStyle}>
+            Vynutí offline cestu (fronta, lokální feed) i při síti. Stav nahoře se přepne hned.
+          </div>
+        </>
+      )
+    );
     groups.push(
       wrap(
         "dev-image",
