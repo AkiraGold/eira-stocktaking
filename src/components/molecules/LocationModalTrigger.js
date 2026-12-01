@@ -90,6 +90,7 @@ export default function LocationModalTrigger({
     border: "none",
     borderRadius: 12,
     padding: "10px 12px",
+    minHeight: 44,
     color: "var(--fg)",
     opacity: hasLocation || editMode ? 1 : 0.75,
   };

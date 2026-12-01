@@ -17,8 +17,8 @@ export default function ListSearchField({
         borderRadius: 12,
         background: "var(--surface)",
         border: "1px solid var(--line)",
-        padding: "0 10px",
-        minHeight: 48,
+        padding: "0 12px",
+        minHeight: 44,
       }}
     >
       <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20, color: "var(--muted)" }}>

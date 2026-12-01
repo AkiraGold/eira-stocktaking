@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import HeadingCard from "@/components/molecules/HeadingCard";
+import LocationModalTrigger from "@/components/molecules/LocationModalTrigger";
 import LocationPickerModal from "@/components/organisms/LocationPickerModal";
 import { useSelectedInventura } from "@/hooks/useSelectedInventura";
 import { useSettings } from "@/hooks/useSettings";
@@ -11,7 +12,7 @@ import { useInventuraProgress } from "@/hooks/useInventuraProgress";
 import { useRoomsProgress } from "@/hooks/useRoomsProgress";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useSetLocation } from "@/hooks/useLocation";
-import { useBuildings, useStoreys, useRooms } from "@/hooks/useBuildings";
+import { useBuildings } from "@/hooks/useBuildings";
 import { useOfflineStatus } from "@/offline/useOfflineStatus";
 import { buildStocktakingListUrl, buildScanUrl, HOME_PATH } from "@/utils/inventoryNavigation";
 import { CLOSED_INVENTURA_MESSAGE, isInventuraActive, isInventuraClosed } from "@/utils/inventuraEventStates";
@@ -29,6 +30,30 @@ const BAR_COLORS = {
   [INVENTORY_STATES.MOVED]: "var(--st-mv)",
   [INVENTORY_STATES.NOT_FOUND]: "var(--st-no)",
   [INVENTORY_STATES.NEW]: "var(--st-new)",
+};
+
+const iconBtnStyle = {
+  width: 36,
+  height: 36,
+  borderRadius: 10,
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
+  color: "var(--fg)",
+  display: "grid",
+  placeItems: "center",
+  textDecoration: "none",
+  boxSizing: "border-box",
+  flex: "none",
+};
+
+const surfaceCard = {
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
+  borderRadius: 14,
+  padding: "12px 14px",
+  display: "flex",
+  flexDirection: "column",
+  gap: 10,
 };
 
 const labelStyle = {
@@ -56,15 +81,15 @@ function initials(user) {
   return letters.toUpperCase();
 }
 
-function ProgressBar({ segments, total, height = 6 }) {
+function ProgressBar({ segments, total, height = 8 }) {
   return (
     <div
       style={{
         display: "flex",
         height,
-        borderRadius: 2,
+        borderRadius: 999,
         overflow: "hidden",
-        background: "var(--wash)",
+        background: "var(--surface-2)",
       }}
     >
       {total > 0 &&
@@ -75,7 +100,6 @@ function ProgressBar({ segments, total, height = 6 }) {
   );
 }
 
-/** Pulse block for home skeletons. */
 function Bone({ width, height, style }) {
   return (
     <div
@@ -83,7 +107,7 @@ function Bone({ width, height, style }) {
       style={{
         width,
         height,
-        borderRadius: 4,
+        borderRadius: 8,
         background: "linear-gradient(90deg, var(--surface-2) 25%, var(--skeleton-hi) 50%, var(--surface-2) 75%)",
         backgroundSize: "200% 100%",
         animation: "loading 1.5s infinite",
@@ -103,7 +127,7 @@ function InventuraProgressSkeleton({ workflow }) {
         </div>
         {workflow ? null : <Bone width={36} height={16} />}
       </div>
-      {workflow ? null : <Bone width="100%" height={6} style={{ borderRadius: 2 }} />}
+      {workflow ? null : <Bone width="100%" height={8} style={{ borderRadius: 999 }} />}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 14px" }}>
         {[72, 64, 88, 56].map((w) => (
           <Bone key={w} width={w} height={12} />
@@ -115,11 +139,7 @@ function InventuraProgressSkeleton({ workflow }) {
 
 function RoomsListSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Načítám místnosti"
-      style={{ background: "var(--wash)", borderRadius: "var(--radius-lg)", overflow: "hidden" }}
-    >
+    <div role="status" aria-label="Načítám místnosti" style={{ ...surfaceCard, gap: 0, padding: 0, overflow: "hidden" }}>
       {[0, 1, 2].map((i) => (
         <div
           key={i}
@@ -132,32 +152,10 @@ function RoomsListSkeleton() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <Bone
-              width={`${58 - i * 8}%`}
-              height={15}
-              style={{
-                background: "linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-hi) 50%, var(--skeleton) 75%)",
-                backgroundSize: "200% 100%",
-              }}
-            />
-            <Bone
-              width={36}
-              height={13}
-              style={{
-                background: "linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-hi) 50%, var(--skeleton) 75%)",
-                backgroundSize: "200% 100%",
-              }}
-            />
+            <Bone width={`${58 - i * 8}%`} height={15} />
+            <Bone width={36} height={13} />
           </div>
-          <Bone
-            width="100%"
-            height={4}
-            style={{
-              borderRadius: 2,
-              background: "linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-hi) 50%, var(--skeleton) 75%)",
-              backgroundSize: "200% 100%",
-            }}
-          />
+          <Bone width="100%" height={6} style={{ borderRadius: 999 }} />
         </div>
       ))}
     </div>
@@ -172,24 +170,21 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
   const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
 
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        color: "var(--fg)",
-        border: "1px solid var(--line)",
-        borderRadius: "var(--radius-lg)",
-        padding: 16,
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-        minHeight: active ? 168 : undefined,
-      }}
-    >
+    <div style={surfaceCard}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={labelStyle}>Aktuální inventura</div>
           {inventura ? (
-            <div style={{ fontWeight: 700, fontSize: 18, lineHeight: 1.25, marginTop: 4 }}>
+            <div
+              style={{
+                fontFamily: "var(--f-display)",
+                fontWeight: 700,
+                fontSize: 18,
+                lineHeight: 1.25,
+                marginTop: 4,
+                color: "var(--fg)",
+              }}
+            >
               {inventura.name || `Inventura #${inventura.id}`}
             </div>
           ) : (
@@ -200,6 +195,7 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
                 alignItems: "center",
                 gap: 6,
                 marginTop: 6,
+                fontFamily: "var(--f-display)",
                 fontWeight: 700,
                 fontSize: 18,
                 lineHeight: 1.25,
@@ -208,41 +204,32 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
               }}
             >
               Vybrat inventuru
-              <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>chevron_right</span>
+              <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>
+                chevron_right
+              </span>
             </Link>
           )}
         </div>
         {inventura ? (
-          <Link
-            href="/stocktakingList"
-            aria-label="Změnit inventuru"
-            title="Změnit inventuru"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              background: "var(--surface)",
-              border: "1px solid var(--line)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "var(--fg)",
-              flexShrink: 0,
-            }}
-          >
-            <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>swap_horiz</span>
+          <Link href="/stocktakingList" aria-label="Změnit inventuru" title="Změnit inventuru" style={iconBtnStyle}>
+            <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>
+              swap_horiz
+            </span>
           </Link>
         ) : null}
       </div>
 
       {closed ? (
-        <div style={{ fontSize: 12, color: "var(--st-no)", lineHeight: 1.4 }}>{CLOSED_INVENTURA_MESSAGE}</div>
+        <div style={{ fontSize: 13, color: "var(--st-no)", lineHeight: 1.4 }}>{CLOSED_INVENTURA_MESSAGE}</div>
       ) : null}
 
       {!inventura ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.45 }}>
           Sken a seznam inventury vyžadují výběr.{" "}
-          <Link href="/base-items" style={{ color: "var(--fg)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>
+          <Link
+            href="/base-items"
+            style={{ color: "var(--fg)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}
+          >
             Procházet majetek
           </Link>{" "}
           lze i bez ní.
@@ -258,7 +245,16 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
           <>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
               <span style={{ color: "var(--muted)", fontSize: 14 }}>
-                <b style={{ fontSize: 28, color: "var(--fg)", fontWeight: 800 }}>{checked}</b>
+                <b
+                  style={{
+                    fontSize: 24,
+                    fontFamily: "var(--f-display)",
+                    color: "var(--fg)",
+                    fontWeight: 800,
+                  }}
+                >
+                  {checked}
+                </b>
                 {workflow ? " zkontrolováno" : ` z ${total} zkontrolováno`}
               </span>
               {workflow ? null : (
@@ -274,7 +270,10 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", fontSize: 12, color: "var(--muted)" }}>
               {CHECKED_STATES.map((s) => (
                 <span key={s} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 1, background: BAR_COLORS[s] }} />
+                  <span
+                    aria-hidden="true"
+                    style={{ width: 8, height: 8, borderRadius: 4, background: BAR_COLORS[s] }}
+                  />
                   {INVENTORY_STATE_META[s].label} {byState[s] || 0}
                 </span>
               ))}
@@ -288,65 +287,25 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
 
 function LocationCard({ location, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
-  const { buildings } = useBuildings();
-  const { storeys } = useStoreys(location?.building);
-  const { rooms } = useRooms(location?.building, location?.storey);
-  const storey = Array.isArray(storeys) ? storeys.find((s) => s.id === location?.storey) : null;
-  const room = Array.isArray(rooms) ? rooms.find((r) => r.id === location?.room) : null;
-  const building = Array.isArray(buildings) ? buildings.find((b) => b.id === location?.building) : null;
-
-  let text = "Vyberte místnost";
-  if (room) text = `${storey?.text ? `${storey.text} · ` : ""}${room.text}`;
-  else if (storey) text = `${building?.text ? `${building.text} · ` : ""}${storey.text}`;
-  else if (building) text = building.text;
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          if (!disabled) setOpen(true);
-        }}
-        disabled={disabled}
-        aria-disabled={disabled || undefined}
-        title={disabled ? "Nejdřív vyberte inventuru" : undefined}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          width: "100%",
-          textAlign: "left",
-          background: "var(--accent-soft)",
-          border: "none",
-          borderRadius: "var(--radius-lg)",
-          padding: "14px 16px",
-          cursor: disabled ? "not-allowed" : "pointer",
-          color: "var(--fg)",
-          opacity: disabled ? 0.55 : 1,
-        }}
-      >
-        <span
-          className="material-icons-round"
-          aria-hidden="true"
-          style={{ fontSize: 22, color: disabled ? "var(--muted)" : "var(--accent)" }}
-        >
-          place
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ ...labelStyle, display: "block" }}>Jsem v místnosti</span>
-          <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
-            {text}
-          </span>
-        </span>
-        <span style={{ fontWeight: 700, fontSize: 13, color: disabled ? "var(--muted)" : "var(--accent)" }}>
-          Změnit
-        </span>
-      </button>
+      <div style={{ opacity: disabled ? 0.55 : 1 }}>
+        <LocationModalTrigger
+          location={location}
+          label="Jsem v místnosti"
+          editMode={!disabled}
+          onClick={() => setOpen(true)}
+        />
+      </div>
       <LocationPickerModal
         isOpen={open && !disabled}
         onClose={() => setOpen(false)}
         initialLocation={location}
-        onSave={(loc) => onChange(loc?.noLocation ? null : { building: loc.building, storey: loc.storey, room: loc.room })}
+        onSave={(loc) => {
+          onChange(loc?.noLocation ? null : { building: loc.building, storey: loc.storey, room: loc.room });
+          setOpen(false);
+        }}
       />
     </>
   );
@@ -363,7 +322,7 @@ function RoomsList({ rooms, loading, error, workflow, onOpenRoom }) {
     );
   }
   return (
-    <div style={{ background: "var(--wash)", borderRadius: "var(--radius-lg)", overflow: "hidden" }}>
+    <div style={{ ...surfaceCard, gap: 0, padding: 0, overflow: "hidden" }}>
       {rooms.map((r, i) => {
         const done = !workflow && r.total > 0 && r.checked >= r.total;
         return (
@@ -378,21 +337,34 @@ function RoomsList({ rooms, loading, error, workflow, onOpenRoom }) {
               width: "100%",
               textAlign: "left",
               padding: "14px 16px",
+              minHeight: 56,
               background: "transparent",
               border: "none",
               borderTop: i ? "1px solid var(--line)" : "none",
               cursor: "pointer",
-              color: "var(--ink)",
+              color: "var(--fg)",
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: 8, width: "100%" }}>
-              <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontWeight: 700,
+                  fontSize: 15,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
                 {r.text}
-                <span style={{ fontWeight: 400, fontSize: 12, color: "var(--muted)" }}> · {r.storeyText}</span>
+                <span style={{ fontWeight: 500, fontSize: 12, color: "var(--muted)" }}> · {r.storeyText}</span>
               </span>
               {done ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ok)", fontSize: 12, fontWeight: 700 }}>
-                  <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14 }}>check</span>
+                  <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 16 }}>
+                    check
+                  </span>
                   Hotovo
                 </span>
               ) : (
@@ -402,7 +374,11 @@ function RoomsList({ rooms, loading, error, workflow, onOpenRoom }) {
               )}
             </span>
             {workflow ? null : (
-              <ProgressBar total={r.total} height={4} segments={[{ key: "c", value: r.checked, color: done ? "var(--ok)" : "var(--accent)" }]} />
+              <ProgressBar
+                total={r.total}
+                height={6}
+                segments={[{ key: "c", value: r.checked, color: done ? "var(--ok)" : "var(--accent)" }]}
+              />
             )}
           </button>
         );
@@ -426,10 +402,8 @@ export default function Home() {
   const workflow = inventoryDisplayMode === INVENTORY_DISPLAY_MODE.WORKFLOW;
   const eventId = inventuraActive ? selectedInventura.id : null;
   const buildingId = location?.building ?? (Array.isArray(buildings) && buildings.length ? buildings[0].id : null);
-  // Wait for buildings so card+rooms share one /progress?buildingId= call
   const progressEventId = eventId && (!buildingsLoading || location?.building) ? eventId : null;
   const progress = useInventuraProgress(progressEventId, buildingId);
-  // Keep rooms mounted offline — progress cache / offline kv still has numbers.
   const roomsProgress = useRoomsProgress(progressEventId, buildingId, workflow);
 
   const changeLocation = (loc) => {
@@ -445,8 +419,11 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center" style={{ background: "var(--bg)", padding: "1rem" }}>
-      <main className="flex flex-col container" style={{ gap: 14 }}>
+    <div className="min-h-screen flex flex-col items-center" style={{ background: "var(--bg)" }}>
+      <main
+        className="flex flex-col container"
+        style={{ width: "100%", padding: "1rem", gap: 14, boxSizing: "border-box" }}
+      >
         <HeadingCard
           heading="Přehled"
           trailing={
@@ -455,16 +432,18 @@ export default function Home() {
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: 4,
-                  borderRadius: 999,
-                  padding: "4px 10px",
+                  gap: 6,
+                  borderRadius: 10,
+                  padding: "0 10px",
+                  minHeight: 36,
                   fontSize: 12,
                   fontWeight: 700,
                   background: online ? "var(--st-ok-bg)" : "var(--st-mv-bg)",
                   color: online ? "var(--st-ok)" : "var(--st-mv)",
+                  border: `1px solid color-mix(in srgb, ${online ? "var(--st-ok)" : "var(--st-mv)"} 35%, var(--line))`,
                 }}
               >
-                <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14 }}>
+                <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 16 }}>
                   {online ? "check_circle" : "warning"}
                 </span>
                 {online ? "Online" : "Bez signálu"}
@@ -473,17 +452,12 @@ export default function Home() {
                 href="/profile"
                 aria-label="Profil"
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: "50%",
+                  ...iconBtnStyle,
                   background: "var(--accent-soft)",
+                  border: "none",
                   color: "var(--accent)",
-                  display: "grid",
-                  placeItems: "center",
                   fontWeight: 700,
-                  fontSize: 11,
-                  textDecoration: "none",
-                  flex: "none",
+                  fontSize: 13,
                 }}
               >
                 {initials(user)}
@@ -501,11 +475,7 @@ export default function Home() {
         />
 
         {inventuraActive || !selectedInventura ? (
-          <LocationCard
-            location={location}
-            onChange={changeLocation}
-            disabled={!selectedInventura}
-          />
+          <LocationCard location={location} onChange={changeLocation} disabled={!selectedInventura} />
         ) : null}
 
         {inventuraActive ? (
@@ -516,25 +486,27 @@ export default function Home() {
               alignItems: "center",
               justifyContent: "center",
               gap: 10,
-              minHeight: 52,
-              borderRadius: "var(--radius-lg)",
+              minHeight: 44,
+              borderRadius: 12,
               background: "var(--accent)",
               color: "var(--accent-ink)",
               textDecoration: "none",
               fontWeight: 700,
-              fontSize: 15,
+              fontSize: 14,
             }}
           >
-            <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 22 }}>qr_code_scanner</span>
+            <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>
+              qr_code_scanner
+            </span>
             Skenovat tuto místnost
           </Link>
         ) : null}
 
         {inventuraActive ? (
           <>
-            <div style={{ ...labelStyle, marginTop: 4 }}>
+            <div style={{ ...labelStyle, marginTop: 2 }}>
               Místnosti v inventuře
-              {!online ? <span style={{ fontWeight: 500, color: "var(--muted)" }}> · z mezipaměti</span> : null}
+              {!online ? <span style={{ fontWeight: 500 }}> · z mezipaměti</span> : null}
             </div>
             <RoomsList
               rooms={roomsProgress.rooms}

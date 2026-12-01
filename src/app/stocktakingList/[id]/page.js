@@ -20,12 +20,13 @@ import StocktakingItemCardSkeleton from "@/components/organisms/StocktakingItemC
 import StocktakingListItemViews from "./StocktakingListItemViews";
 import FilterOptionsModal from "@/components/organisms/FilterOptionsModal";
 import StateFilterChips from "@/components/molecules/StateFilterChips";
-import QuickStateActions from "@/components/molecules/QuickStateActions";
 import UndoToast from "@/components/molecules/UndoToast";
 import Button from "@/components/atoms/Button";
 import { Pagination } from "@/components/molecules/Pagination";
 import { useSettings } from "@/hooks/useSettings";
-import { INVENTORY_STATES, INVENTORY_DISPLAY_MODE, getEffectiveInvNumber, isNewState, isUncheckedState, resolveStateForMove, resolveStateForUpdate, shouldShowMarkFoundAction } from "@/utils/inventoryStates";
+import { useInventuraProgress } from "@/hooks/useInventuraProgress";
+import { invalidateInventuraProgress } from "@/utils/inventuraProgressCache";
+import { INVENTORY_STATES, INVENTORY_DISPLAY_MODE, getEffectiveInvNumber, isNewState, resolveStateForMove, resolveStateForUpdate, shouldShowMarkFoundAction } from "@/utils/inventoryStates";
 import { buildInventoryStateContextRows } from "@/components/molecules/InventoryStateContextRows";
 import {
     buildStocktakingNewItemUrl,
@@ -33,8 +34,10 @@ import {
     buildStocktakingListUrl,
     buildStocktakingItemUrl,
     resolveScreenReturnTo,
+    backIconForReturnTo,
     HOME_PATH,
 } from "@/utils/inventoryNavigation";
+import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 
 
 const sortOptions = [
@@ -143,6 +146,28 @@ function StocktakingListContent() {
     const [moveNewLocation, setMoveNewLocation] = useState(null);
     const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
     const [searchDockHeight, setSearchDockHeight] = useState(0);
+    const [progressRefreshKey, setProgressRefreshKey] = useState(0);
+    const progressScope = useMemo(() => {
+        if (!hasLocationFilter || !location) {
+            return { scopeCounts: false };
+        }
+        return {
+            buildingId: location.building ?? null,
+            storeyId: location.storey ?? null,
+            roomId: location.room ?? null,
+            scopeCounts: true,
+        };
+    }, [hasLocationFilter, location?.building, location?.storey, location?.room]);
+    const { byState: progressByState, applyStateDelta } = useInventuraProgress(
+        canFetch ? stocktakingId : null,
+        progressScope,
+        progressRefreshKey
+    );
+
+    const refreshProgressCounts = useCallback(() => {
+        invalidateInventuraProgress(stocktakingId);
+        setProgressRefreshKey((k) => k + 1);
+    }, [stocktakingId]);
     const handleSearchDockHeight = useCallback((h) => setSearchDockHeight(h || 0), []);
 
     const showActionModal = useCallback((title, message, success) => {
@@ -302,21 +327,26 @@ function StocktakingListContent() {
                 return;
             }
             const label = targetState === INVENTORY_STATES.FOUND ? "nalezeno" : "nenalezeno";
+            const nextState = updated.state ?? targetState;
             showStateToast({
                 kind: "success",
                 message: `${item.name || "Předmět"}: ${label}`,
                 undoable: true,
                 previous: item,
+                nextState,
             });
+            applyStateDelta(item.state, nextState);
+            invalidateInventuraProgress(stocktakingId);
             await refreshFeed();
         } finally {
             setItemPending(item.id, false);
         }
-    }, [pendingStateIds, setItemPending, applyItemState, showStateToast, refreshFeed]);
+    }, [pendingStateIds, setItemPending, applyItemState, showStateToast, refreshFeed, applyStateDelta, stocktakingId]);
 
     const undoQuickSetState = useCallback(async () => {
         const previous = stateToast?.previous;
         if (!previous) return;
+        const fromState = stateToast?.nextState;
         clearStateToastTimer();
         setStateToast((t) => (t ? { ...t, undoing: true, message: "Vracím zpět..." } : t));
         setItemPending(previous.id, true);
@@ -327,26 +357,13 @@ function StocktakingListContent() {
                 return;
             }
             showStateToast({ kind: "success", message: "Změna stavu byla vrácena." });
+            if (fromState) applyStateDelta(fromState, previous.state);
+            invalidateInventuraProgress(stocktakingId);
             await refreshFeed();
         } finally {
             setItemPending(previous.id, false);
         }
-    }, [stateToast, clearStateToastTimer, setItemPending, applyItemState, showStateToast, refreshFeed]);
-
-    const renderItemQuickActions = useCallback(
-        (item) => {
-            if (!isUncheckedState(item.state)) return null;
-            return (
-                <QuickStateActions
-                    compact
-                    pending={pendingStateIds.has(item.id)}
-                    onMarkFound={() => quickSetState(item, INVENTORY_STATES.FOUND)}
-                    onMarkNotFound={() => quickSetState(item, INVENTORY_STATES.NOT_FOUND)}
-                />
-            );
-        },
-        [pendingStateIds, quickSetState]
-    );
+    }, [stateToast, clearStateToastTimer, setItemPending, applyItemState, showStateToast, refreshFeed, applyStateDelta, stocktakingId]);
 
     const renderItemActions = useCallback(
         (item) => (
@@ -374,42 +391,12 @@ function StocktakingListContent() {
                 />
                 {buildInventoryStateContextRows({
                     state: item.state,
-                    onMarkFound: async () => {
-                        setIsUpdatingItem(true);
-                        try {
-                            const { image, ...rest } = item;
-                            const result = await updateItem({ ...rest, stocktakingId, state: resolveStateForUpdate(INVENTORY_STATES.FOUND, item.state) });
-                            if (result) {
-                                patchFeedItem({ ...item, ...result, state: result.state ?? item.state });
-                                await refreshFeed();
-                                showActionModal('Hotovo', 'Položka byla označena jako nalezena.', true);
-                            } else {
-                                showActionModal('Chyba', 'Nepodařilo se označit položku jako nalezenou.', false);
-                            }
-                        } finally {
-                            setIsUpdatingItem(false);
-                        }
-                    },
-                    onMarkNotFound: async () => {
-                        setIsUpdatingItem(true);
-                        try {
-                            const { image, ...rest } = item;
-                            const result = await updateItem({ ...rest, stocktakingId, state: resolveStateForUpdate(INVENTORY_STATES.NOT_FOUND, item.state) });
-                            if (result) {
-                                patchFeedItem({ ...item, ...result, state: result.state ?? item.state });
-                                await refreshFeed();
-                                showActionModal('Hotovo', 'Položka byla označena jako nenalezena.', true);
-                            } else {
-                                showActionModal('Chyba', 'Nepodařilo se označit položku jako nenalezenou.', false);
-                            }
-                        } finally {
-                            setIsUpdatingItem(false);
-                        }
-                    },
+                    onMarkFound: () => quickSetState(item, INVENTORY_STATES.FOUND),
+                    onMarkNotFound: () => quickSetState(item, INVENTORY_STATES.NOT_FOUND),
                 })}
             </ContextButton>
         ),
-        [router, stocktakingId, updateItem, patchFeedItem, refreshFeed, showActionModal, listReturnTo]
+        [router, stocktakingId, listReturnTo, quickSetState]
     );
 
     if (!canFetch) {
@@ -431,11 +418,19 @@ function StocktakingListContent() {
                     padding: "1rem",
                     paddingBottom: searchDockHeight ? `${searchDockHeight}px` : "1rem",
                     flexDirection: "column",
-                    gap: "1rem",
+                    gap: 14,
+                    boxSizing: "border-box",
                 }}
             >
                 <HeadingCard
                     heading="Inventura"
+                    leftActions={[
+                        {
+                            icon: backIconForReturnTo(backReturnTo),
+                            href: backReturnTo,
+                            title: "Zpět",
+                        },
+                    ]}
                     rightActions={[
                         {
                             icon: viewModes[currentViewIdx].icon,
@@ -447,11 +442,12 @@ function StocktakingListContent() {
                     ]}
                 />
 
-                <UserLocationPicker onChange={handleLocationChange} />
+                <UserLocationPicker label="Umístění" onChange={handleLocationChange} />
 
                 <StateFilterChips
                     value={pageState.filterState?.state ?? []}
                     omitUnchecked={inventoryDisplayMode === INVENTORY_DISPLAY_MODE.WORKFLOW}
+                    counts={progressByState}
                     onChange={(state) =>
                         updatePageState({
                             filterState: { ...pageState.filterState, state },
@@ -459,7 +455,11 @@ function StocktakingListContent() {
                     }
                 />
 
-                {error ? <div>Chyba: {error.message}</div> : null}
+                {error ? (
+                    <div style={{ fontSize: 13, color: "var(--danger)", fontWeight: 600 }}>
+                        Chyba: {error.message}
+                    </div>
+                ) : null}
                 <div className="flex flex-col gap-2">
                     <StocktakingListItemViews
                         viewMode={normalizedViewMode}
@@ -469,7 +469,6 @@ function StocktakingListContent() {
                         stocktakingId={stocktakingId}
                         pageSize={pageSize}
                         renderItemActions={renderItemActions}
-                        renderItemQuickActions={renderItemQuickActions}
                         onItemNavigate={(itemId) => persistScrollState({ anchorId: itemId })}
                         itemDetailReturnTo={listReturnTo}
                     />
@@ -486,23 +485,32 @@ function StocktakingListContent() {
                     appendNextLabel={`Načíst dalších ${pageSize}`}
                 />
 
-                <div
+                <button
+                    type="button"
+                    onClick={() => setIsAddItemModalOpen(true)}
                     style={{
-                        borderRadius: 16,
-                        border: "1px dashed var(--line)",
-                        padding: 14,
                         display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        width: "100%",
+                        minHeight: 40,
+                        padding: "8px 12px",
+                        borderRadius: 12,
+                        border: "1px dashed var(--line)",
+                        background: "transparent",
+                        color: "var(--muted)",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        boxSizing: "border-box",
                     }}
                 >
-                    <div style={{ fontSize: 14, color: "var(--fg)" }}>
-                        <b>Předmět v seznamu není?</b> Založte nový, nebo ho najděte v majetku a přidejte.
-                    </div>
-                    <Button icon="add" iconPosition="right" onClick={() => setIsAddItemModalOpen(true)}>
-                        Přidat položku
-                    </Button>
-                </div>
+                    <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>
+                        add
+                    </span>
+                    Přidat položku
+                </button>
 
                 <SortOptionsModal
                     isOpen={isOptionsModalOpen}
@@ -541,7 +549,7 @@ function StocktakingListContent() {
                     onClose={() => setIsAddItemModalOpen(false)}
                     title="Přidat položku"
                 >
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                    <div style={modalStack}>
                         <Button
                             icon="add"
                             iconPosition="right"
@@ -568,37 +576,41 @@ function StocktakingListContent() {
                         >
                             Najít v majetku
                         </Button>
-                        <Button
-                            variant="secondary"
-                            icon="close"
-                            iconPosition="right"
-                            onClick={() => setIsAddItemModalOpen(false)}
-                        >
-                            Storno
-                        </Button>
+                        <div style={modalActions}>
+                            <Button
+                                variant="secondary"
+                                icon="close"
+                                iconPosition="right"
+                                onClick={() => setIsAddItemModalOpen(false)}
+                            >
+                                Storno
+                            </Button>
+                        </div>
                     </div>
                 </CenteredModal>
 
                 <CenteredModal isOpen={isNotInInventoryModalOpen} onClose={() => setIsNotInInventoryModalOpen(false)} title="QR Sken">
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={modalStack}>
                         <div style={{ color: "var(--danger)", fontWeight: 600 }}>
                             Položka není součástí inventurního seznamu.
                         </div>
                         {isLookingUpOutsideInventura && (
                             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "0.5rem 0" }}>
-                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-                                <div style={{ fontSize: 13, color: "var(--muted)" }}>Vyhledávám položku podle QR...</div>
+                                <div
+                                    aria-hidden="true"
+                                    className="animate-spin rounded-full"
+                                    style={{
+                                        width: 32,
+                                        height: 32,
+                                        border: "3px solid var(--line)",
+                                        borderTopColor: "var(--accent)",
+                                    }}
+                                />
+                                <div style={{ ...modalHintStyle, fontStyle: "normal" }}>Vyhledávám položku podle QR...</div>
                             </div>
                         )}
                         {!isLookingUpOutsideInventura && outsideInventuraItem && (
-                            <div style={{
-                                borderRadius: 16,
-                                background: "var(--surface-2)",
-                                overflow: "hidden",
-                                display: "flex",
-                                flexDirection: "column",
-                                width: "100%"
-                            }}>
+                            <div style={modalPreviewCard}>
                                 <img
                                     src={
                                         outsideInventuraItem.image
@@ -614,16 +626,16 @@ function StocktakingListContent() {
                                 />
                                 <div className="p-4 gap-2 flex flex-col">
                                     <CardItemName>{outsideInventuraItem.name}</CardItemName>
-                                    <div style={{ fontSize: 12, color: "var(--muted)" }}>{outsideInventuraItem.note}</div>
+                                    <div style={modalHintStyle}>{outsideInventuraItem.note}</div>
                                     {outsideInventuraItem.qr && (
-                                        <div style={{ fontSize: 12, color: "var(--muted)", fontStyle: "italic" }}>
+                                        <div style={modalHintStyle}>
                                             QR kód: {outsideInventuraItem.qr}
                                         </div>
                                     )}
                                 </div>
                             </div>
                         )}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                        <div style={modalActions}>
                             {!isLookingUpOutsideInventura && outsideInventuraItem && !getEffectiveInvNumber(outsideInventuraItem) && (
                                 <div style={{ fontSize: 12, color: "var(--danger)" }}>
                                     Položka nemá inventární číslo — nelze ji přidat do inventury.
@@ -663,15 +675,8 @@ function StocktakingListContent() {
                     title="Náhled naskenované položky"
                 >
                     {apiLoading ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                            <div style={{
-                                borderRadius: 16,
-                                background: "var(--surface-2)",
-                                overflow: "hidden",
-                                display: "flex",
-                                flexDirection: "column",
-                                width: "100%"
-                            }}>
+                        <div style={modalStack}>
+                            <div style={modalPreviewCard}>
                                 <div style={{ 
                                     width: "100%", 
                                     height: 150, 
@@ -723,15 +728,8 @@ function StocktakingListContent() {
                             </div>
                         </div>
                     ) : scannedItem ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                            <div style={{
-                                borderRadius: 16,
-                                background: "var(--surface-2)",
-                                overflow: "hidden",
-                                display: "flex",
-                                flexDirection: "column",
-                                width: "100%"
-                            }}>
+                        <div style={modalStack}>
+                            <div style={modalPreviewCard}>
                                 <img
                                     src={
                                         scannedItem.image
@@ -748,14 +746,14 @@ function StocktakingListContent() {
                                 <div className="p-4 gap-4 flex flex-col">
                                     <div>
                                         <CardItemName>{scannedItem.name}</CardItemName>
-                                        <div style={{ fontSize: 12, color: "var(--muted)" }}>{scannedItem.note}</div>
+                                        <div style={modalHintStyle}>{scannedItem.note}</div>
                                     </div>
-                                    <div style={{ fontStyle: "italic", fontSize: 12, color: "var(--muted)" }}>
-                                        {scannedItem.qr && (<span>QR kód: {scannedItem.qr}</span>)}
-                                    </div>
+                                    {scannedItem.qr && (
+                                        <div style={modalHintStyle}>QR kód: {scannedItem.qr}</div>
+                                    )}
                                 </div>
                             </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                            <div style={modalActions}>
                                 {shouldShowMarkFoundAction(scannedItem.state) && (
                                 <Button icon="check" iconPosition="right" onClick={async () => {
                                     if (!scannedItem || !scannedItem.id) return;
@@ -767,6 +765,7 @@ function StocktakingListContent() {
                                             if (result) {
                                                 patchFeedItem(result);
                                                 await refreshFeed();
+                                                refreshProgressCounts();
                                                 showActionModal('Hotovo', 'Položka byla označena jako nalezená.', true);
                                             } else {
                                                 showActionModal('Chyba', 'Položku se nepodařilo označit jako nalezenou.', false);
@@ -779,7 +778,7 @@ function StocktakingListContent() {
                                 </Button>
                                 )}
                                 {isNewState(scannedItem.state) && (
-                                <div style={{ fontSize: 12, color: "var(--muted)", fontStyle: "italic" }}>
+                                <div style={modalHintStyle}>
                                     Položka ve stavu Nový — stav se nemění.
                                 </div>
                                 )}
@@ -803,11 +802,11 @@ function StocktakingListContent() {
                 </CenteredModal>
                 <CenteredModal isOpen={isMoveModalOpen} onClose={() => setIsMoveModalOpen(false)} title="Přesun položky" disableClickAway={isLocationPickerOpen}>
                   {moveItem && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={modalStack}>
                       <div style={{ color: "var(--info)", fontWeight: 600 }}>
                         Položka bude přesunuta do jiné místnosti
                       </div>
-                      <div style={{ borderRadius: 16, background: "var(--surface-2)", overflow: "hidden", display: "flex", flexDirection: "column", width: "100%" }}>
+                      <div style={modalPreviewCard}>
                         {moveItem.image && (
                           <img
                             src={
@@ -824,9 +823,9 @@ function StocktakingListContent() {
                         <div className="p-4 gap-4 flex flex-col">
                           <div>
                             <CardItemName>{moveItem.name}</CardItemName>
-                            <div style={{ fontSize: 12, color: "var(--muted)" }}>{moveItem.note}</div>
+                            <div style={modalHintStyle}>{moveItem.note}</div>
                           </div>
-                          <div style={{ fontStyle: "italic", fontSize: 12, color: "var(--muted)" }}>
+                          <div style={modalHintStyle}>
                             Poslední kontrola {moveItem.lastCheck ? new Date(moveItem.lastCheck).toLocaleString() : ""}
                           </div>
                         </div>
@@ -843,7 +842,7 @@ function StocktakingListContent() {
                           onModalClose={() => setIsLocationPickerOpen(false)}
                         />
                       </div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                      <div style={modalActions}>
                         <Button icon="check" iconPosition="right" onClick={async () => {
                           if (!moveNewLocation) return;
                           setIsUpdatingItem(true);
@@ -856,6 +855,7 @@ function StocktakingListContent() {
                             if (result) {
                               patchFeedItem(result);
                               await refreshFeed();
+                              refreshProgressCounts();
                               showActionModal('Hotovo', 'Položka byla úspěšně přesunuta.', true);
                             } else {
                               showActionModal('Chyba', 'Položku se nepodařilo přesunout.', false);

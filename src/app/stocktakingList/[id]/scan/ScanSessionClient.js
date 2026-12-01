@@ -37,6 +37,7 @@ import {
     headingBackAction,
     HOME_PATH,
 } from "@/utils/inventoryNavigation";
+import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 
 const SCAN_FEED_FILTER = { state: [], hasNote: [] };
 
@@ -547,7 +548,7 @@ export default function ScanSessionClient() {
                         </div>
                         <div
                             style={{
-                                borderRadius: 16,
+                                borderRadius: 14,
                                 background: "var(--surface-2)",
                                 padding: "0.65rem 0.75rem",
                                 display: "flex",
@@ -560,7 +561,10 @@ export default function ScanSessionClient() {
                             <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
                                 {scanPending ? (
                                     <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--muted)", fontSize: 14 }}>
-                                        <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-500" />
+                                        <div
+                                            className="animate-spin rounded-full h-6 w-6"
+                                            style={{ border: "2px solid var(--line)", borderTopColor: "var(--accent)" }}
+                                        />
                                         Vyhledávám položku…
                                     </div>
                                 ) : lastScannedItem ? (
@@ -728,23 +732,25 @@ export default function ScanSessionClient() {
                     title="Aktuální umístění"
                     disableClickAway={isScanUserLocationNestedOpen}
                 >
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={modalStack}>
                         <UserLocationPicker
                             onChange={(loc) => setFeedLocation(loc)}
                             onModalOpen={() => setIsScanUserLocationNestedOpen(true)}
                             onModalClose={() => setIsScanUserLocationNestedOpen(false)}
                         />
-                        <Button
-                            variant="secondary"
-                            icon="close"
-                            iconPosition="right"
-                            onClick={() => {
-                                setIsScanUserLocationNestedOpen(false);
-                                setIsScanUserLocationModalOpen(false);
-                            }}
-                        >
-                            Zavřít
-                        </Button>
+                        <div style={modalActions}>
+                            <Button
+                                variant="secondary"
+                                icon="close"
+                                iconPosition="right"
+                                onClick={() => {
+                                    setIsScanUserLocationNestedOpen(false);
+                                    setIsScanUserLocationModalOpen(false);
+                                }}
+                            >
+                                Zavřít
+                            </Button>
+                        </div>
                     </div>
                 </CenteredModal>
 
@@ -753,7 +759,7 @@ export default function ScanSessionClient() {
                     onClose={() => setIsAddItemModalOpen(false)}
                     title="Přidat položku"
                 >
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                    <div style={modalStack}>
                         <Button
                             icon="add"
                             iconPosition="right"
@@ -780,39 +786,41 @@ export default function ScanSessionClient() {
                         >
                             Najít v majetku
                         </Button>
-                        <Button
-                            variant="secondary"
-                            icon="close"
-                            iconPosition="right"
-                            onClick={() => setIsAddItemModalOpen(false)}
-                        >
-                            Storno
-                        </Button>
+                        <div style={modalActions}>
+                            <Button
+                                variant="secondary"
+                                icon="close"
+                                iconPosition="right"
+                                onClick={() => setIsAddItemModalOpen(false)}
+                            >
+                                Storno
+                            </Button>
+                        </div>
                     </div>
                 </CenteredModal>
 
                 <CenteredModal isOpen={isNotInInventoryModalOpen} onClose={() => setIsNotInInventoryModalOpen(false)} title="QR Sken">
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={modalStack}>
                         <div style={{ color: "var(--danger)", fontWeight: 600 }}>
                             Položka není součástí inventurního seznamu.
                         </div>
                         {isLookingUpOutsideInventura && (
                             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "0.5rem 0" }}>
-                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500" />
-                                <div style={{ fontSize: 13, color: "var(--muted)" }}>Vyhledávám položku podle QR...</div>
+                                <div
+                                    aria-hidden="true"
+                                    className="animate-spin rounded-full"
+                                    style={{
+                                        width: 32,
+                                        height: 32,
+                                        border: "3px solid var(--line)",
+                                        borderTopColor: "var(--accent)",
+                                    }}
+                                />
+                                <div style={{ ...modalHintStyle, fontStyle: "normal" }}>Vyhledávám položku podle QR...</div>
                             </div>
                         )}
                         {!isLookingUpOutsideInventura && outsideInventuraItem && (
-                            <div
-                                style={{
-                                    borderRadius: 16,
-                                    background: "var(--surface-2)",
-                                    overflow: "hidden",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    width: "100%",
-                                }}
-                            >
+                            <div style={modalPreviewCard}>
                                 <img
                                     src={resolveImageSrc(outsideInventuraItem.image)}
                                     alt={outsideInventuraItem.name}
@@ -820,16 +828,16 @@ export default function ScanSessionClient() {
                                 />
                                 <div className="p-4 gap-2 flex flex-col">
                                     <CardItemName>{outsideInventuraItem.name}</CardItemName>
-                                    <div style={{ fontSize: 12, color: "var(--muted)" }}>{outsideInventuraItem.note}</div>
+                                    <div style={modalHintStyle}>{outsideInventuraItem.note}</div>
                                     {outsideInventuraItem.qr && (
-                                        <div style={{ fontSize: 12, color: "var(--muted)", fontStyle: "italic" }}>
+                                        <div style={modalHintStyle}>
                                             QR kód: {outsideInventuraItem.qr}
                                         </div>
                                     )}
                                 </div>
                             </div>
                         )}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                        <div style={modalActions}>
                             {!isLookingUpOutsideInventura && outsideInventuraItem && !getEffectiveInvNumber(outsideInventuraItem) && (
                                 <div style={{ fontSize: 12, color: "var(--danger)" }}>
                                     Položka nemá inventární číslo — nelze ji přidat do inventury.
@@ -841,7 +849,7 @@ export default function ScanSessionClient() {
                                 </Button>
                             )}
                             {!online && (
-                                <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.45 }}>
+                                <div style={{ ...modalHintStyle, fontStyle: "normal", lineHeight: 1.45 }}>
                                     Bez signálu: předmět není v datech stažených do telefonu. Přidat nebo založit ho půjde po připojení.
                                 </div>
                             )}
@@ -871,18 +879,9 @@ export default function ScanSessionClient() {
 
                 <CenteredModal isOpen={isMoveModalOpen} onClose={() => setIsMoveModalOpen(false)} title="Přesun položky" disableClickAway={isLocationPickerOpen}>
                     {moveItem && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                        <div style={modalStack}>
                             <div style={{ color: "var(--info)", fontWeight: 600 }}>Položka bude přesunuta do jiné místnosti</div>
-                            <div
-                                style={{
-                                    borderRadius: 16,
-                                    background: "var(--surface-2)",
-                                    overflow: "hidden",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    width: "100%",
-                                }}
-                            >
+                            <div style={modalPreviewCard}>
                                 {moveItem.image && (
                                     <img
                                         src={resolveImageSrc(moveItem.image)}
@@ -893,9 +892,9 @@ export default function ScanSessionClient() {
                                 <div className="p-4 gap-4 flex flex-col">
                                     <div>
                                         <CardItemName>{moveItem.name}</CardItemName>
-                                        <div style={{ fontSize: 12, color: "var(--muted)" }}>{moveItem.note}</div>
+                                        <div style={modalHintStyle}>{moveItem.note}</div>
                                     </div>
-                                    <div style={{ fontStyle: "italic", fontSize: 12, color: "var(--muted)" }}>
+                                    <div style={modalHintStyle}>
                                         Poslední kontrola {moveItem.lastCheck ? new Date(moveItem.lastCheck).toLocaleString() : ""}
                                     </div>
                                 </div>
@@ -914,7 +913,7 @@ export default function ScanSessionClient() {
                                     onModalClose={() => setIsLocationPickerOpen(false)}
                                 />
                             </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                            <div style={modalActions}>
                                 <Button
                                     icon="check"
                                     iconPosition="right"
@@ -956,15 +955,8 @@ export default function ScanSessionClient() {
 
                 <CenteredModal isOpen={scanNotice.open} onClose={closeScanNotice} title="QR Sken">
                     {scanNotice.item ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                            <p
-                                style={{
-                                    margin: 0,
-                                    fontSize: 13,
-                                    lineHeight: 1.45,
-                                    color: "var(--muted)",
-                                }}
-                            >
+                        <div style={modalStack}>
+                            <p style={{ ...modalHintStyle, fontStyle: "normal", lineHeight: 1.45 }}>
                                 {SCAN_NOTICE_DETAIL}
                             </p>
                             <div style={{ width: "100%", minWidth: 0 }}>
@@ -974,7 +966,7 @@ export default function ScanSessionClient() {
                                     enableLazyImageFetch={true}
                                 />
                             </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                            <div style={modalActions}>
                                 <Button
                                     icon="edit"
                                     iconPosition="right"

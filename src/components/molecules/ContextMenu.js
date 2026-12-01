@@ -8,8 +8,8 @@ const styles = {
   trigger: {
     background: 'none',
     border: 'none',
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     padding: 0,
     margin: 0,
     borderRadius: 10,

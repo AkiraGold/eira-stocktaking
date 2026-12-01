@@ -2,8 +2,8 @@ import Link from "next/link";
 import { backIconForReturnTo } from "@/utils/inventoryNavigation";
 
 const linkStyle = {
-  width: 32,
-  height: 32,
+  width: 36,
+  height: 36,
   borderRadius: 10,
   background: "var(--surface)",
   border: "1px solid var(--line)",

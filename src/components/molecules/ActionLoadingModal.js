@@ -1,29 +1,31 @@
 "use client";
 
 import CenteredModal from "@/components/molecules/CenteredModal";
+import { modalHintStyle, modalStack } from "@/utils/modalChrome";
 
-export default function ActionLoadingModal({
-  isOpen,
-  message = "Probíhá akce...",
-}) {
+export default function ActionLoadingModal({ isOpen, message = "Probíhá akce..." }) {
   return (
-    <CenteredModal
-      isOpen={isOpen}
-      title={message}
-      disableClickAway
-      hideCloseButton
-    >
+    <CenteredModal isOpen={isOpen} title={message} disableClickAway hideCloseButton>
       <div
         style={{
-          display: "flex",
-          flexDirection: "column",
+          ...modalStack,
           alignItems: "center",
-          gap: 16,
-          padding: "0.5rem 0",
+          padding: "8px 0 4px",
         }}
       >
-        <span style={{ fontSize: 14, color: "var(--muted)" }}>{message}</span>
-        <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-500" />
+        <div
+          aria-hidden="true"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: "50%",
+            border: "3px solid var(--line)",
+            borderTopColor: "var(--accent)",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <p style={{ ...modalHintStyle, fontStyle: "normal", textAlign: "center" }}>{message}</p>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     </CenteredModal>
   );

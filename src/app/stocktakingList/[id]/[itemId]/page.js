@@ -16,6 +16,7 @@ import LocationPicker from "@/components/organisms/LocationPicker";
 import CardItemName from "@/components/atoms/CardItemName";
 import { INVENTORY_STATES, resolveStateForMove, resolveStateForUpdate } from "@/utils/inventoryStates";
 import { buildStocktakingItemUrl, buildStocktakingListUrl, HOME_PATH } from "@/utils/inventoryNavigation";
+import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
 import UndoToast from "@/components/molecules/UndoToast";
 
@@ -308,8 +309,8 @@ export default function StocktakingListItemDetail() {
                 loading={duplicateLoading}
             />
             <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div style={{ fontSize: 12, fontStyle: 'italic' }}>Tuto operaci nelze vrátit!</div>
+                <div style={modalStack}>
+                    <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
                     <SwipeToDelete onConfirm={async () => {
                         setIsDeleteModalOpen(false);
                         await handleDelete();
@@ -318,11 +319,11 @@ export default function StocktakingListItemDetail() {
             </CenteredModal>
             <CenteredModal isOpen={isMoveModalOpen} onClose={() => setIsMoveModalOpen(false)} title="Přesun položky" disableClickAway={isLocationPickerOpen}>
                 {item && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={modalStack}>
                         <div style={{ color: "var(--info)", fontWeight: 600 }}>
                             Položka bude přesunuta do jiné místnosti
                         </div>
-                        <div style={{ borderRadius: 16, background: "var(--surface-2)", overflow: "hidden", display: "flex", flexDirection: "column", width: "100%" }}>
+                        <div style={modalPreviewCard}>
                             {item.image && (
                                 <img
                                     src={
@@ -339,9 +340,9 @@ export default function StocktakingListItemDetail() {
                             <div className="p-4 gap-4 flex flex-col">
                                 <div>
                                     <CardItemName>{item.name}</CardItemName>
-                                    <div style={{ fontSize: 12, color: "var(--muted)" }}>{item.note}</div>
+                                    <div style={modalHintStyle}>{item.note}</div>
                                 </div>
-                                <div style={{ fontStyle: "italic", fontSize: 12, color: "var(--muted)" }}>
+                                <div style={modalHintStyle}>
                                     Poslední kontrola {item.lastCheck ? new Date(item.lastCheck).toLocaleString() : ""}
                                 </div>
                             </div>
@@ -358,7 +359,7 @@ export default function StocktakingListItemDetail() {
                               onModalClose={() => setIsLocationPickerOpen(false)}
                             />
                         </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+                        <div style={modalActions}>
                             <Button icon="check" iconPosition="right" onClick={handleMoveConfirm}>
                                 Potvrdit změnu lokace
                             </Button>

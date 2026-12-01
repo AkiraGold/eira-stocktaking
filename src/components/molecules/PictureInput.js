@@ -2,10 +2,11 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useItemImage } from "@/hooks/useItemImage";
 import { processImageForEira } from "@/utils/processImageForEira";
 import CenteredModal from "@/components/molecules/CenteredModal";
+import { modalStack } from "@/utils/modalChrome";
 
 const iconBtnStyle = {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     padding: 0,
     background: "var(--surface)",
@@ -287,15 +288,17 @@ export default function PictureInput({ label, onChange, value, editMode = false,
                 }
             `}</style>
             <CenteredModal isOpen={messageModal.open} onClose={closeMessageModal} title={messageModal.title}>
-                <div
-                    style={{
-                        fontSize: 15,
-                        lineHeight: 1.55,
-                        color: "var(--fg)",
-                        whiteSpace: "pre-line",
-                    }}
-                >
-                    {messageModal.message}
+                <div style={modalStack}>
+                    <div
+                        style={{
+                            fontSize: 15,
+                            lineHeight: 1.45,
+                            color: "var(--fg)",
+                            whiteSpace: "pre-line",
+                        }}
+                    >
+                        {messageModal.message}
+                    </div>
                 </div>
             </CenteredModal>
         </div>

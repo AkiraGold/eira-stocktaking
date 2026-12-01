@@ -1,9 +1,11 @@
-"use client"
+"use client";
 import React, { useState } from "react";
 import { useBuildings, useStoreys, useRooms } from "../../hooks/useBuildings";
+import Button from "@/components/atoms/Button";
 import QRScannerModal from "@/components/organisms/QRScannerModal";
 import DropdownCard from "@/components/molecules/DropdownCard";
 import CenteredModal from "@/components/molecules/CenteredModal";
+import { modalActions, modalStack } from "@/utils/modalChrome";
 
 export default function LocationPickerModal({ isOpen, onClose, onSave, initialLocation }) {
     const { buildings } = useBuildings();
@@ -115,35 +117,11 @@ export default function LocationPickerModal({ isOpen, onClose, onSave, initialLo
     return (
         <>
             {isOpen && (
-                <CenteredModal isOpen={isOpen} onClose={onClose} title="Výběr lokace" disableClickAway={isScannerOpen}>
-                    <div
-                        className="container"
-                        style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "1rem"
-                        }}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setIsScannerOpen(true)}
-                            style={{
-                                flex: 1,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                background: "var(--ink-soft)",
-                                color: "var(--on-ink)",
-                                border: "none",
-                                borderRadius: "1rem",
-                                padding: "0.75rem",
-                                fontSize: "0.75rem",
-                                cursor: "pointer"
-                            }}
-                        >
+                <CenteredModal isOpen={isOpen} onClose={onClose} title="Umístění" disableClickAway={isScannerOpen}>
+                    <div style={modalStack}>
+                        <Button icon="qr_code" iconPosition="right" onClick={() => setIsScannerOpen(true)}>
                             Nastavit přes QR kód
-                            <span className="material-icons-round" style={{ fontSize: 20, marginLeft: 8 }}>qr_code</span>
-                        </button>
+                        </Button>
                         <DropdownCard
                             label="Budova"
                             options={buildingOptions}
@@ -164,49 +142,26 @@ export default function LocationPickerModal({ isOpen, onClose, onSave, initialLo
                             onSelect={handleRoomSelect}
                             disabled={!selectedStorey}
                         />
-                        <button
-                            onClick={handleSave}
-                            style={{
-                                flex: 1,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                background: "var(--ink-soft)",
-                                color: "var(--on-ink)",
-                                border: "none",
-                                borderRadius: "1rem",
-                                padding: "0.75rem",
-                                fontSize: "0.75rem",
-                                cursor: "pointer"
-                            }}
-                        >
-                            Uložit
-                            <span className="material-icons-round" style={{ fontSize: 20, marginLeft: 8 }}>check</span>
-                        </button>
-                        
-                        <button
-                            onClick={() => {
-                                setSelectedBuilding(null);
-                                setSelectedStorey(null);
-                                setSelectedRoom(null);
-                            }}
-                            style={{
-                                flex: 1,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                background: "var(--surface-2)",
-                                color: "var(--muted)",
-                                border: "none",
-                                borderRadius: "1rem",
-                                padding: "0.75rem",
-                                fontSize: "0.75rem",
-                                cursor: "pointer"
-                            }}
-                        >
-                            Vymazat výběr
-                            <span className="material-icons-round" style={{ fontSize: 20, marginLeft: 8 }}>clear</span>
-                        </button>
+                        <div style={modalActions}>
+                            <Button icon="check" iconPosition="right" onClick={handleSave}>
+                                Uložit
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                icon="clear"
+                                iconPosition="right"
+                                onClick={() => {
+                                    setSelectedBuilding(null);
+                                    setSelectedStorey(null);
+                                    setSelectedRoom(null);
+                                }}
+                            >
+                                Vymazat výběr
+                            </Button>
+                            <Button variant="secondary" icon="close" iconPosition="right" onClick={onClose}>
+                                Storno
+                            </Button>
+                        </div>
                     </div>
                 </CenteredModal>
             )}

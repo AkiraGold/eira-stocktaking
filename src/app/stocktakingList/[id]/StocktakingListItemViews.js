@@ -6,10 +6,8 @@ import { buildStocktakingItemUrl } from "@/utils/inventoryNavigation";
 import StocktakingItemCard from "@/components/organisms/StocktakingItemCard";
 import StocktakingItemCardSkeleton from "@/components/organisms/StocktakingItemCardSkeleton";
 
-/** Map legacy stored view modes onto picture / detailed. */
 export function normalizeListViewMode(viewMode) {
     if (viewMode === "detailed") return "detailed";
-    // grid + compact + picture → picture-left row (wide screens auto-grid via CSS)
     return "picture";
 }
 
@@ -51,7 +49,6 @@ function ItemLink({ stocktakingId, itemId, children, onNavigate, itemDetailRetur
     );
 }
 
-/** One list that stacks on phone and becomes a CSS grid on wide screens. */
 function ListShell({ children }) {
     return (
         <div
@@ -73,9 +70,6 @@ function SkeletonBatch({ variant, pageSize, prefix }) {
     );
 }
 
-/**
- * Inventura list: picture-left rows (mockup 3/7). Wide screens auto-grid via CSS.
- */
 export default function StocktakingListItemViews({
     viewMode,
     loading,

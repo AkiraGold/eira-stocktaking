@@ -89,7 +89,7 @@ function InlineNote({ value, onSave, saving }) {
 
 const secBtn = {
   flex: 1,
-  minHeight: 44,
+  minHeight: 40,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -104,7 +104,7 @@ const secBtn = {
 };
 
 const dangerBtn = {
-  minHeight: 44,
+  minHeight: 40,
   width: "100%",
   display: "flex",
   alignItems: "center",
@@ -120,8 +120,8 @@ const dangerBtn = {
 };
 
 const backBtn = {
-  width: 32,
-  height: 32,
+  width: 36,
+  height: 36,
   borderRadius: 10,
   background: "var(--surface)",
   border: "1px solid var(--line)",

@@ -2,7 +2,6 @@ import React from "react";
 import CardItemName from "@/components/atoms/CardItemName";
 import CardItemDescription from "@/components/atoms/CardItemDescription";
 import CardItemNote from "@/components/atoms/CardItemNote";
-// import CardItemDate from "@/components/atoms/CardItemDate";
 import StateBadge from "@/components/atoms/StateBadge";
 import { useItemImage } from "@/hooks/useItemImage";
 
@@ -74,17 +73,10 @@ function ThumbMedia({
   );
 }
 
-/**
- * Inventura list card.
- * - picture: thumb left (mockup row)
- * - detailed: big photo above text
- * Neutral surface; badges carry state. Inv. numbers omitted. Last check commented out.
- */
 export default function StocktakingItemCard({
   item,
   renderActions,
   renderQuickActions,
-  /** @deprecated use variant */
   compact = false,
   variant = null,
   enableLazyImageFetch = false,
@@ -128,7 +120,6 @@ export default function StocktakingItemCard({
     }
   }, [imageSrc, imageError]);
 
-  const quick = renderQuickActions ? renderQuickActions(item) : null;
   const mediaProps = {
     itemId: item.id,
     imageSrc,
@@ -147,20 +138,12 @@ export default function StocktakingItemCard({
       <CardItemName>{item.name}</CardItemName>
       {item.description ? <CardItemDescription>{item.description}</CardItemDescription> : null}
       {showInventoryDetails && item.note ? <CardItemNote showLabel={false}>{item.note}</CardItemNote> : null}
-      {/* Last check — restore if needed:
-      {showInventoryDetails ? (
-        <CardItemDate>
-          Poslední kontrola {item.lastCheck ? new Date(item.lastCheck).toLocaleString() : ""}
-        </CardItemDate>
-      ) : null}
-      */}
     </div>
   );
 
   const trailing = (
     <>
-      {quick ? <div style={{ flex: "none" }}>{quick}</div> : null}
-      {useStateColor && item.state && !quick ? (
+      {useStateColor && item.state ? (
         <div style={{ flex: "none" }}>
           <StateBadge state={item.state} />
         </div>
@@ -177,7 +160,7 @@ export default function StocktakingItemCard({
         flexDirection: isPicture ? "row" : "column",
         alignItems: isPicture ? "center" : "stretch",
         gap: isPicture ? 10 : 0,
-        padding: isPicture ? "10px 12px" : 0,
+        padding: isPicture ? "12px 14px" : 0,
         borderRadius: 14,
         background: "var(--surface)",
         border: "1px solid var(--line)",
@@ -203,7 +186,7 @@ export default function StocktakingItemCard({
 
       {isPicture ? (
         <>
-          <ThumbMedia {...mediaProps} size={44} />
+          <ThumbMedia {...mediaProps} size={52} radius={12} />
           {textBlock}
           {trailing}
         </>

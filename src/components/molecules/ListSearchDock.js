@@ -68,8 +68,8 @@ export default function ListSearchDock({
             onClick={onScanClick}
             style={{
               flex: "none",
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",

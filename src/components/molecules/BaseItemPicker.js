@@ -8,6 +8,7 @@ import Button from '@/components/atoms/Button';
 import TextInput from '@/components/atoms/TextInput';
 import CenteredModal from '@/components/molecules/CenteredModal';
 import LocationPicker from '@/components/organisms/LocationPicker';
+import { modalActions, modalHintStyle, modalLabelStyle, modalStack } from '@/utils/modalChrome';
 
 const PAGE_SIZE = 20;
 
@@ -36,27 +37,25 @@ function BaseItemCard({ item, isSelected, onClick }) {
   return (
     <div
       style={{
-        background: isSelected ? "var(--skeleton)" : "var(--surface)",
-        borderRadius: "16px",
-        padding: "1rem",
+        background: isSelected ? "var(--accent-soft)" : "var(--surface)",
+        borderRadius: 14,
+        padding: "12px 14px",
         cursor: "pointer",
-        transition: "all 0.2s",
-        border: isSelected ? "2px solid var(--ink-soft)" : "1px solid var(--line)",
-        boxShadow: isSelected ? "0 2px 8px rgba(0,0,0,0.1)" : "0 1px 3px rgba(0,0,0,0.05)"
+        border: isSelected ? "1px solid var(--accent)" : "1px solid var(--line)",
       }}
       onClick={onClick}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-        <div style={{ fontWeight: 600, fontSize: "1rem", color: 'var(--fg)' }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ fontWeight: 700, fontSize: 15, color: "var(--fg)" }}>
           {item.name}
         </div>
         {item.description && (
-          <div style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
             {item.description}
           </div>
         )}
         {locationName && (
-          <div style={{ fontSize: "0.75rem", color: "var(--muted)", fontStyle: "italic" }}>
+          <div style={modalHintStyle}>
             Místnost: {locationName}
           </div>
         )}
@@ -234,8 +233,10 @@ export default function BaseItemPicker({ isOpen, onClose, onSelectBaseItem }) {
     if (!selectedInventura) {
         return (
             <CenteredModal isOpen={isOpen} onClose={handleClose} title="Vybrat základní položku">
-                <div style={{ color: 'var(--danger)', fontWeight: 600, padding: '1rem' }}>
-                    Nejprve vyberte inventuru na hlavní stránce.
+                <div style={modalStack}>
+                    <div style={{ color: "var(--danger)", fontWeight: 600 }}>
+                        Nejprve vyberte inventuru na hlavní stránce.
+                    </div>
                 </div>
             </CenteredModal>
         );
@@ -279,8 +280,8 @@ export default function BaseItemPicker({ isOpen, onClose, onSelectBaseItem }) {
                         />
 
                         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                            <div style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 500, minWidth: "60px" }}>
-                                Seřadit:
+                            <div style={{ ...modalLabelStyle, minWidth: 60 }}>
+                                Seřadit
                             </div>
                             <div style={{ flex: 1, display: "flex", gap: "0.25rem" }}>
                                 <select
@@ -390,28 +391,17 @@ export default function BaseItemPicker({ isOpen, onClose, onSelectBaseItem }) {
                     )}
                 </div>
 
-                <div style={{ 
-                    display: "flex", 
-                    gap: "0.5rem", 
-                    justifyContent: "flex-end", 
-                    paddingTop: "0.75rem", 
-                    borderTop: "1px solid var(--line)", 
-                    marginTop: "0.75rem",
-                    flexShrink: 0,
-                    backgroundColor: 'var(--surface)',
-                    position: "sticky",
-                    bottom: 0
-                }}>
-                    <Button variant="secondary" onClick={handleClose}>
-                        Storno
-                    </Button>
-                    <Button 
+                <div style={{ ...modalActions, position: "sticky", bottom: 0, background: "var(--surface)" }}>
+                    <Button
                         onClick={handleConfirm}
                         disabled={!selectedItem}
                         icon="check"
                         iconPosition="right"
                     >
                         Vybrat položku
+                    </Button>
+                    <Button variant="secondary" icon="close" iconPosition="right" onClick={handleClose}>
+                        Storno
                     </Button>
                 </div>
             </div>

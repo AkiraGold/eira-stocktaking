@@ -1,13 +1,25 @@
-import { useEffect, useState } from "react";
-import { fetchInventuraProgress, peekInventuraProgress } from "@/utils/inventuraProgressCache";
+import { useCallback, useEffect, useState } from "react";
+import {
+    fetchInventuraProgress,
+    peekInventuraProgress,
+    patchInventuraProgressByState,
+} from "@/utils/inventuraProgressCache";
 
-/**
- * Počty předmětů inventury podle stavu (pro Přehled).
- * Shares GET /events/{id}/progress with useRoomsProgress when buildingId is set.
- */
-export function useInventuraProgress(eventId, buildingId) {
-    const depsKey = `${eventId ?? ""}|${buildingId ?? ""}`;
-    const cached = eventId ? peekInventuraProgress(eventId, buildingId ?? null) : null;
+function scopeKey(scope) {
+    if (scope == null || scope === "") return "";
+    if (typeof scope !== "object") return String(scope);
+    return [
+        scope.buildingId ?? "",
+        scope.storeyId ?? "",
+        scope.roomId ?? "",
+        scope.scopeCounts ? "1" : "0",
+    ].join("|");
+}
+
+export function useInventuraProgress(eventId, scope = null, refreshKey = 0) {
+    const sk = scopeKey(scope);
+    const depsKey = `${eventId ?? ""}|${sk}|${refreshKey}`;
+    const cached = eventId ? peekInventuraProgress(eventId, scope) : null;
 
     const [progress, setProgress] = useState(() => ({
         loading: Boolean(eventId) && !cached,
@@ -22,7 +34,7 @@ export function useInventuraProgress(eventId, buildingId) {
         if (!eventId) {
             setProgress({ loading: false, error: null, byState: {}, room: null });
         } else {
-            const hit = peekInventuraProgress(eventId, buildingId ?? null);
+            const hit = refreshKey > 0 ? null : peekInventuraProgress(eventId, scope);
             setProgress({
                 loading: !hit,
                 error: null,
@@ -37,7 +49,7 @@ export function useInventuraProgress(eventId, buildingId) {
         let cancelled = false;
         (async () => {
             try {
-                const data = await fetchInventuraProgress(eventId, buildingId ?? null);
+                const data = await fetchInventuraProgress(eventId, scope);
                 if (!cancelled) {
                     setProgress({ loading: false, error: null, byState: data.byState || {}, room: null });
                 }
@@ -55,7 +67,18 @@ export function useInventuraProgress(eventId, buildingId) {
         return () => {
             cancelled = true;
         };
-    }, [eventId, buildingId]);
+    }, [eventId, sk, refreshKey]);
 
-    return progress;
+    const applyStateDelta = useCallback(
+        (fromState, toState) => {
+            if (!eventId) return;
+            const next = patchInventuraProgressByState(eventId, scope, fromState, toState);
+            if (next?.byState) {
+                setProgress((p) => ({ ...p, byState: next.byState }));
+            }
+        },
+        [eventId, sk]
+    );
+
+    return { ...progress, applyStateDelta };
 }

@@ -7,8 +7,10 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
+import Button from "@/components/atoms/Button";
 import CardContainer from "@/components/atoms/CardContainer";
 import CenteredModal from "@/components/molecules/CenteredModal";
+import { modalActions, modalHintStyle, modalStack } from "@/utils/modalChrome";
 import { useItemAttachments } from "@/hooks/useItemAttachments";
 import { processImageForEira } from "@/utils/processImageForEira";
 import {
@@ -364,16 +366,18 @@ const ItemAttachmentsSection = forwardRef(function ItemAttachmentsSection(
         title="Odebrat přílohu?"
         width="90vw"
       >
-        <p style={{ fontSize: 14, marginBottom: 16 }}>
-          {deleteConfirm?.pending
-            ? `Odebrat „${deleteConfirm?.fileName}" ze seznamu? (ještě nebylo nahráno)`
-            : `Označit „${deleteConfirm?.fileName}" ke smazání po uložení?`}
-        </p>
-        <DeleteActions
-          busy={busy}
-          onCancel={() => setDeleteConfirm(null)}
-          onConfirm={() => handleDeleteConfirm(deleteConfirm)}
-        />
+        <div style={modalStack}>
+          <p style={modalHintStyle}>
+            {deleteConfirm?.pending
+              ? `Odebrat „${deleteConfirm?.fileName}" ze seznamu? (ještě nebylo nahráno)`
+              : `Označit „${deleteConfirm?.fileName}" ke smazání po uložení?`}
+          </p>
+          <DeleteActions
+            busy={busy}
+            onCancel={() => setDeleteConfirm(null)}
+            onConfirm={() => handleDeleteConfirm(deleteConfirm)}
+          />
+        </div>
       </CenteredModal>
 
       <CenteredModal
@@ -382,7 +386,9 @@ const ItemAttachmentsSection = forwardRef(function ItemAttachmentsSection(
         title={messageModal.title}
         width="90vw"
       >
-        <p style={{ fontSize: 14 }}>{messageModal.message}</p>
+        <div style={modalStack}>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--fg)" }}>{messageModal.message}</p>
+        </div>
       </CenteredModal>
     </>
   );
@@ -422,23 +428,13 @@ function AttachmentsHeader({ editMode, busy, onAdd }) {
 
 function DeleteActions({ busy, onCancel, onConfirm }) {
   return (
-    <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={busy}
-        style={{ padding: "8px 16px", borderRadius: 12, border: "1px solid var(--line)", background: 'var(--surface)' }}
-      >
-        Zrušit
-      </button>
-      <button
-        type="button"
-        onClick={onConfirm}
-        disabled={busy}
-        style={{ padding: "8px 16px", borderRadius: 12, border: "none", background: "var(--danger)", color: 'var(--accent-ink)' }}
-      >
+    <div style={modalActions}>
+      <Button icon="delete" iconPosition="right" onClick={onConfirm} disabled={busy} style={{ background: "var(--danger)", borderColor: "var(--danger)" }}>
         Potvrdit
-      </button>
+      </Button>
+      <Button variant="secondary" icon="close" iconPosition="right" onClick={onCancel} disabled={busy}>
+        Storno
+      </Button>
     </div>
   );
 }

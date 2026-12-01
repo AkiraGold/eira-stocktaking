@@ -6,6 +6,7 @@ import QRCodeInput from "@/components/molecules/QRCodeInput";
 import Button from "@/components/atoms/Button";
 import { useInventoryIdentifiersAvailability } from "@/hooks/useInventoryIdentifiersAvailability";
 import { suggestDuplicateIdentifier } from "@/utils/duplicateIdentifier";
+import { modalActions, modalHintStyle, modalStack } from "@/utils/modalChrome";
 
 export default function DuplicateIdentifierModal({
   isOpen,
@@ -42,8 +43,8 @@ export default function DuplicateIdentifierModal({
       title="Inventární číslo pro kopii"
       disableClickAway={loading}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "8px 0" }}>
-        <p style={{ margin: 0, fontSize: 14, color: "var(--muted)", lineHeight: 1.4 }}>
+      <div style={modalStack}>
+        <p style={modalHintStyle}>
           Kopie potřebuje vlastní inventurizační číslo / QR. Upravte návrh nebo naskenujte kód.
         </p>
         <QRCodeInput
@@ -55,12 +56,12 @@ export default function DuplicateIdentifierModal({
           available={available}
           checkError={error}
         />
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <Button variant="secondary" onClick={onClose} disabled={loading}>
-            Zrušit
-          </Button>
-          <Button onClick={handleConfirm} disabled={!canConfirm}>
+        <div style={modalActions}>
+          <Button icon="content_copy" iconPosition="right" onClick={handleConfirm} disabled={!canConfirm}>
             {loading ? "Duplikuji…" : "Duplikovat"}
+          </Button>
+          <Button variant="secondary" icon="close" iconPosition="right" onClick={onClose} disabled={loading}>
+            Storno
           </Button>
         </div>
       </div>

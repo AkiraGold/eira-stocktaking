@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import QrScanner from "react-qr-barcode-scanner";
 import CenteredModal from "@/components/molecules/CenteredModal";
+import { modalHintStyle, modalStack } from "@/utils/modalChrome";
 
 export default function QRScannerModal({ isOpen, onClose, onScan, validate }) {
     const [scannedDataString, setScannedDataString] = useState(null);
@@ -105,20 +106,26 @@ export default function QRScannerModal({ isOpen, onClose, onScan, validate }) {
             title="QR Sken"
             width="90vw"
         >
-            <div style={{
-                background: 'var(--surface)',
-                padding: "1rem",
-                textAlign: "center",
-                position: "relative",
-                width: "100%",
-                height: "60vh",
-                maxHeight: "500px",
-                display: "flex",
-                flexDirection: "column",
-                borderRadius: "8px",
-            }}>
-
-                <div style={{ flexGrow: 1, position: 'relative', width: '100%', overflow: 'hidden', borderRadius: "16px" }}>
+            <div
+                style={{
+                    ...modalStack,
+                    textAlign: "center",
+                    position: "relative",
+                    height: "60vh",
+                    maxHeight: 500,
+                }}
+            >
+                <div
+                    style={{
+                        flexGrow: 1,
+                        position: "relative",
+                        width: "100%",
+                        overflow: "hidden",
+                        borderRadius: 14,
+                        border: "1px solid var(--line)",
+                        background: "var(--surface-2)",
+                    }}
+                >
                     {isOpen && (
                         <QrScanner
                             key={scannerSession}
@@ -136,23 +143,25 @@ export default function QRScannerModal({ isOpen, onClose, onScan, validate }) {
                             width: "min(60vw, 200px)",
                             height: "min(60vw, 200px)",
                             transform: "translate(-50%, -50%)",
-                            border: "3px solid rgba(0, 0, 0, 0.7)",
-                            borderRadius: "12px",
+                            border: "2px solid var(--accent)",
+                            borderRadius: 12,
                             boxSizing: "border-box",
-                            pointerEvents: "none"
+                            pointerEvents: "none",
+                            boxShadow: "0 0 0 9999px rgba(0,0,0,0.28)",
                         }}
                     />
                 </div>
 
-                <div style={{
-                    color: "var(--fg)",
-                    whiteSpace: "pre-line",
-                    fontSize: "0.875rem",
-                    padding: "0.75rem 0",
-                    minHeight: '40px',
-                    flexShrink: 0,
-                    fontWeight: 500
-                }}>
+                <div
+                    style={{
+                        ...modalHintStyle,
+                        fontStyle: "normal",
+                        fontWeight: 600,
+                        whiteSpace: "pre-line",
+                        minHeight: 40,
+                        flexShrink: 0,
+                    }}
+                >
                     {displayMessage}
                 </div>
             </div>

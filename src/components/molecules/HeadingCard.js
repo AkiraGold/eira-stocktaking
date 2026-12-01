@@ -2,8 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 const iconBtnStyle = {
-  width: 32,
-  height: 32,
+  width: 36,
+  height: 36,
   borderRadius: 10,
   background: "var(--surface)",
   border: "1px solid var(--line)",

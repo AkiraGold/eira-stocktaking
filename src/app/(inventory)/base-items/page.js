@@ -11,7 +11,6 @@ import StocktakingItemCard from "@/components/organisms/StocktakingItemCard";
 import StocktakingItemCardSkeleton from "@/components/organisms/StocktakingItemCardSkeleton";
 import AddToInventoryModal from "@/components/organisms/AddToInventoryModal";
 import StateBadge from "@/components/atoms/StateBadge";
-import Button from "@/components/atoms/Button";
 import { Pagination } from "@/components/molecules/Pagination";
 import UserLocationPicker from "@/components/organisms/UserLocationPicker";
 import { useBaseItemsInventoryLayout } from "@/contexts/BaseItemsInventoryLayoutContext";
@@ -264,15 +263,33 @@ export default function BaseItemsPage() {
                 />
 
                 {newItemUrl && online ? (
-                    <div style={{ borderRadius: 16, border: "1px dashed var(--line)", padding: "14px", display: "flex", flexDirection: "column", gap: 10 }}>
-                        <div style={{ fontSize: 14, color: "var(--fg)" }}>
-                            <b>Předmět v evidenci není?</b> Založte nový.
-                            {lastScannedQr ? ` Kód ${lastScannedQr} z posledního skenu se vyplní sám.` : ""}
-                        </div>
-                        <Button icon="add" iconPosition="right" onClick={() => router.push(newItemUrl)}>
-                            Založit nový předmět
-                        </Button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => router.push(newItemUrl)}
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 6,
+                            width: "100%",
+                            minHeight: 40,
+                            padding: "8px 12px",
+                            borderRadius: 12,
+                            border: "1px dashed var(--line)",
+                            background: "transparent",
+                            color: "var(--muted)",
+                            fontSize: 14,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            boxSizing: "border-box",
+                        }}
+                    >
+                        <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>
+                            add
+                        </span>
+                        Založit nový předmět
+                        {lastScannedQr ? ` · ${lastScannedQr}` : ""}
+                    </button>
                 ) : null}
 
                 <SortOptionsModal

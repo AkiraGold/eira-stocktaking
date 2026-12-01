@@ -6,6 +6,7 @@ import Button from "@/components/atoms/Button";
 import StateBadge from "@/components/atoms/StateBadge";
 import { useOfflineStatus } from "@/offline/useOfflineStatus";
 import { dismissConflicts } from "@/offline/offlineFetch";
+import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 
 /**
  * Stav připojení nahoře na obrazovce: bez signálu, čekající změny, odesílání.
@@ -70,13 +71,16 @@ export default function ConnectionStatus() {
             ) : null}
 
             <CenteredModal isOpen={online && !syncing && conflicts.length > 0} onClose={dismissConflicts} title="Některé změny se neuložily">
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                    <div style={{ fontSize: 14, color: "var(--muted)", lineHeight: 1.45 }}>
+                <div style={modalStack}>
+                    <p style={modalHintStyle}>
                         Tyto předměty mezitím změnil někdo jiný. Platí jeho změna, ta vaše se neodeslala.
-                    </div>
+                    </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         {conflicts.map((c) => (
-                            <div key={`${c.eventId}-${c.id}-${c.at}`} style={{ borderRadius: 12, background: "var(--surface-2)", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
+                            <div
+                                key={`${c.eventId}-${c.id}-${c.at}`}
+                                style={{ ...modalPreviewCard, padding: "10px 12px", gap: 4 }}
+                            >
                                 <div style={{ fontWeight: 700, fontSize: 14 }}>{c.name || `Předmět ${c.id}`}</div>
                                 {c.rejected ? (
                                     <div style={{ fontSize: 12, color: "var(--danger)" }}>Server změnu odmítl.</div>
@@ -89,9 +93,11 @@ export default function ConnectionStatus() {
                             </div>
                         ))}
                     </div>
-                    <Button icon="check" iconPosition="right" onClick={dismissConflicts}>
-                        Rozumím
-                    </Button>
+                    <div style={modalActions}>
+                        <Button icon="check" iconPosition="right" onClick={dismissConflicts}>
+                            Rozumím
+                        </Button>
+                    </div>
                 </div>
             </CenteredModal>
         </>

@@ -59,6 +59,7 @@ export default function InventoryStateSwitch({
                 background: meta.bg,
                 borderRadius: 12,
                 padding: "10px 12px",
+                minHeight: 44,
                 color: meta.color,
             }}
         >

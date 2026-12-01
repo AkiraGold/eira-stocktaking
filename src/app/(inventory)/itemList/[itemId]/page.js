@@ -13,6 +13,7 @@ import { mapLocationToApi } from "@/utils/inventoryItemApi";
 import StocktakingItemDetailTemplate from "@/components/organisms/StocktakingItemDetailTemplate";
 import Button from '@/components/atoms/Button';
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
+import { modalHintStyle, modalStack } from "@/utils/modalChrome";
 
 
 export default function ItemListDetail() {
@@ -219,8 +220,8 @@ export default function ItemListDetail() {
             />
             {/* Delete Confirmation Modal */}
             <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div style={{ fontSize: 12, fontStyle: 'italic' }}>Tuto operaci nelze vrátit!</div>
+                <div style={modalStack}>
+                    <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
                     <SwipeToDelete onConfirm={async () => {
                         setIsDeleteModalOpen(false);
                         await handleDelete();

@@ -1,29 +1,61 @@
 import { getAuthHeadersSafe } from "@/utils/token";
 
-/** Shared Přehled progress fetch — one HTTP call for inventura card + rooms. */
 const cache = new Map();
 const inflight = new Map();
 
-function cacheKey(eventId, buildingId) {
-    return `${eventId}|${buildingId ?? ""}`;
+function normalizeScope(scope) {
+    if (scope == null || scope === "") {
+        return { buildingId: null, storeyId: null, roomId: null, scopeCounts: false };
+    }
+    if (typeof scope !== "object") {
+        return {
+            buildingId: scope,
+            storeyId: null,
+            roomId: null,
+            scopeCounts: false,
+        };
+    }
+    return {
+        buildingId: scope.buildingId ?? null,
+        storeyId: scope.storeyId ?? null,
+        roomId: scope.roomId ?? null,
+        scopeCounts: Boolean(scope.scopeCounts),
+    };
 }
 
-/**
- * @returns {Promise<{ byState: Record<string, number>, rooms: Array<{id:any,text:string,storeyId:any,storeyText:string,checked:number,total:number}> }>}
- */
-export function fetchInventuraProgress(eventId, buildingId) {
-    const key = cacheKey(eventId, buildingId);
+function cacheKey(eventId, scope) {
+    const s = normalizeScope(scope);
+    return [
+        eventId,
+        s.buildingId ?? "",
+        s.storeyId ?? "",
+        s.roomId ?? "",
+        s.scopeCounts ? "1" : "0",
+    ].join("|");
+}
+
+function buildQuery(scope) {
+    const s = normalizeScope(scope);
+    const params = new URLSearchParams();
+    if (s.buildingId != null && s.buildingId !== "") params.set("buildingId", String(s.buildingId));
+    if (s.storeyId != null && s.storeyId !== "") params.set("storeyId", String(s.storeyId));
+    if (s.roomId != null && s.roomId !== "") params.set("roomId", String(s.roomId));
+    if (s.scopeCounts) params.set("scopeCounts", "true");
+    const qs = params.toString();
+    return qs ? `?${qs}` : "";
+}
+
+export function fetchInventuraProgress(eventId, scope) {
+    const key = cacheKey(eventId, scope);
     if (inflight.has(key)) return inflight.get(key);
 
     const promise = (async () => {
-        const qs = buildingId != null && buildingId !== "" ? `?buildingId=${encodeURIComponent(buildingId)}` : "";
-        const res = await fetch(`/api/events/${eventId}/progress${qs}`, {
+        const res = await fetch(`/api/events/${eventId}/progress${buildQuery(scope)}`, {
             method: "GET",
             headers: getAuthHeadersSafe(),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        // Offline layer may return { message, offline: true } with 200 from a bad cache miss.
         if (data?.offline && !data?.byState) throw new Error(data.message || "offline");
         const payload = {
             byState: data?.byState && typeof data.byState === "object" ? data.byState : {},
@@ -38,11 +70,10 @@ export function fetchInventuraProgress(eventId, buildingId) {
     return promise;
 }
 
-export function peekInventuraProgress(eventId, buildingId) {
-    return cache.get(cacheKey(eventId, buildingId)) || null;
+export function peekInventuraProgress(eventId, scope) {
+    return cache.get(cacheKey(eventId, scope)) || null;
 }
 
-/** Call after scan/update so next Přehled visit refreshes. */
 export function invalidateInventuraProgress(eventId) {
     if (eventId == null) {
         cache.clear();
@@ -50,6 +81,18 @@ export function invalidateInventuraProgress(eventId) {
     }
     const prefix = `${eventId}|`;
     for (const key of [...cache.keys()]) {
-        if (key.startsWith(prefix) || key === String(eventId) + "|") cache.delete(key);
+        if (key.startsWith(prefix)) cache.delete(key);
     }
+}
+
+export function patchInventuraProgressByState(eventId, scope, fromState, toState) {
+    const key = cacheKey(eventId, scope);
+    const hit = cache.get(key);
+    if (!hit?.byState) return null;
+    const byState = { ...hit.byState };
+    if (fromState) byState[fromState] = Math.max(0, (Number(byState[fromState]) || 0) - 1);
+    if (toState) byState[toState] = (Number(byState[toState]) || 0) + 1;
+    const next = { ...hit, byState };
+    cache.set(key, next);
+    return next;
 }
