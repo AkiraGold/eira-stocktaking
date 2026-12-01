@@ -4,6 +4,11 @@ import { getAuthHeadersSafe, isAuthenticated } from "@/utils/token";
 let userCache = null;
 let userInFlight = null;
 
+export function clearCurrentUserCache() {
+  userCache = null;
+  userInFlight = null;
+}
+
 /** Shared current-user fetch for AuthGuard + hooks (dedupes parallel calls). */
 export async function loadCurrentUser({ force = false } = {}) {
   if (!isAuthenticated()) return null;

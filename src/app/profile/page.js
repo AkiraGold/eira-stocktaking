@@ -4,11 +4,13 @@ import HeadingCard from "@/components/molecules/HeadingCard";
 import { SettingsForm } from "@/components/organisms/SettingsForm";
 import OfflineDataCard from "@/components/organisms/OfflineDataCard";
 import DevModalsMenu from "@/components/organisms/DevModalsMenu";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { clearCurrentUserCache, useCurrentUser } from "@/hooks/useCurrentUser";
 import { useSelectedInventura } from "@/hooks/useSelectedInventura";
+import { clearOfflineOnLogout } from "@/offline/offlineFetch";
 import { useOfflineStatus } from "@/offline/useOfflineStatus";
 import { clearAuthToken } from "@/utils/token";
 import { SHOW_DEV_SETTINGS } from "@/utils/devFlags";
+import { invalidateInventuraProgress } from "@/utils/inventuraProgressCache";
 
 const iconBtnStyle = {
   width: 36,
@@ -47,8 +49,21 @@ export default function ProfilePage() {
   const { selectedInventura } = useSelectedInventura();
   const { online } = useOfflineStatus();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     clearAuthToken();
+    clearCurrentUserCache();
+    invalidateInventuraProgress();
+    try {
+      localStorage.removeItem("selectedInventura");
+      localStorage.removeItem("selectedLocation");
+      localStorage.removeItem("baseItemsPage_location");
+      for (const key of [...Object.keys(localStorage)]) {
+        if (key.startsWith("pageState_")) localStorage.removeItem(key);
+      }
+    } catch (_e) {}
+    try {
+      await clearOfflineOnLogout();
+    } catch (_e) {}
     window.location.assign("/error");
   };
 

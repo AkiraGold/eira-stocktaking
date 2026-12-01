@@ -112,3 +112,18 @@ export function stripKey(item) {
     const { key, eventId, ...rest } = item;
     return rest;
 }
+
+export function clearOfflineDatabase() {
+    dbPromise = null;
+    if (typeof indexedDB === "undefined") return Promise.resolve(false);
+    return new Promise((resolve) => {
+        try {
+            const req = indexedDB.deleteDatabase(DB_NAME);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => resolve(false);
+            req.onblocked = () => resolve(false);
+        } catch (_e) {
+            resolve(false);
+        }
+    });
+}

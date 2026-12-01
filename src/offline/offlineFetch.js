@@ -13,7 +13,7 @@
  * Omezení: aplikace musí být otevřená (načtená) už se signálem. Znovunačtení stránky bez signálu
  * vyžaduje service worker, který zatím není.
  */
-import { getEventItems, getItem, kvGet, kvSet, putItems, stripKey } from "@/offline/db";
+import { clearOfflineDatabase, getEventItems, getItem, kvGet, kvSet, putItems, stripKey } from "@/offline/db";
 import { INVENTORY_STATES } from "@/utils/inventoryStates";
 import { getAuthHeadersSafe } from "@/utils/token";
 
@@ -462,6 +462,23 @@ export function setSimulatedOffline(value) {
     }
     setState({ online: !isOffline() });
     if (!value) flushQueue();
+}
+
+export async function clearOfflineOnLogout() {
+    queue = [];
+    queueLoaded = Promise.resolve([]);
+    setState({
+        online: typeof navigator !== "undefined" ? navigator.onLine !== false : true,
+        pending: 0,
+        syncing: false,
+        conflicts: [],
+        lastSyncAt: null,
+        downloading: null,
+    });
+    try {
+        localStorage.removeItem("offline_simulate");
+    } catch (_e) {}
+    await clearOfflineDatabase();
 }
 
 /* ---------- stažení inventury do telefonu ---------- */

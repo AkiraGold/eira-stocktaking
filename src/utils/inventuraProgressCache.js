@@ -49,14 +49,30 @@ export function fetchInventuraProgress(eventId, scope) {
     const key = cacheKey(eventId, scope);
     if (inflight.has(key)) return inflight.get(key);
 
+    const empty = () => {
+        const cached = cache.get(key);
+        if (cached) return cached;
+        return { byState: {}, rooms: [] };
+    };
+
     const promise = (async () => {
-        const res = await fetch(`/api/events/${eventId}/progress${buildQuery(scope)}`, {
-            method: "GET",
-            headers: getAuthHeadersSafe(),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data?.offline && !data?.byState) throw new Error(data.message || "offline");
+        let res;
+        try {
+            res = await fetch(`/api/events/${eventId}/progress${buildQuery(scope)}`, {
+                method: "GET",
+                headers: getAuthHeadersSafe(),
+            });
+        } catch (_e) {
+            return empty();
+        }
+        if (!res.ok) return empty();
+        let data;
+        try {
+            data = await res.json();
+        } catch (_e) {
+            return empty();
+        }
+        if (data?.offline && !data?.byState) return empty();
         const payload = {
             byState: data?.byState && typeof data.byState === "object" ? data.byState : {},
             rooms: Array.isArray(data?.rooms) ? data.rooms : [],
