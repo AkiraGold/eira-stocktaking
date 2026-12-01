@@ -76,13 +76,8 @@ async function proxy(request, context) {
       headers: responseHeaders,
     });
   } catch (error) {
-    return Response.json(
-      {
-        error: "Proxy request failed",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 502 }
-    );
+    console.error("Proxy request failed:", error instanceof Error ? error.message : error);
+    return Response.json({ error: "Proxy request failed" }, { status: 502 });
   }
 }
 

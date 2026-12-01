@@ -7,7 +7,7 @@ import { OFFLINE_STATUS_EVENT, getOfflineStatus } from "@/offline/offlineFetch";
 export function useOfflineStatus() {
     const [status, setStatus] = useState(() =>
         typeof window === "undefined"
-            ? { online: true, pending: 0, syncing: false, conflicts: [], downloading: null }
+            ? { online: true, pending: 0, syncing: false, conflicts: [], downloading: null, authExpired: false }
             : getOfflineStatus()
     );
     useEffect(() => {

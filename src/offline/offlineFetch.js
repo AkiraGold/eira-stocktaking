@@ -64,6 +64,7 @@ let state = {
     conflicts: [],
     lastSyncAt: null,
     downloading: null,
+    authExpired: false,
 };
 let queue = [];
 let queueLoaded = null;
@@ -168,14 +169,19 @@ async function enqueueUpdate(body) {
     return merged;
 }
 
+function isAuthFailure(status) {
+    return status === 401 || status === 403;
+}
+
 /** Odešle frontu. Volá se po návratu signálu, při startu a ručně z Profilu. */
 export async function flushQueue() {
     if (!originalFetch || state.syncing) return;
     await loadQueue();
     if (!queue.length || isOffline()) return;
-    setState({ syncing: true });
+    setState({ syncing: true, authExpired: false });
     const conflicts = [...state.conflicts];
     const before = queue.length;
+    let authExpired = false;
     try {
         while (queue.length) {
             const op = queue[0];
@@ -186,10 +192,14 @@ export async function flushQueue() {
                     headers: authHeaders(),
                     body: JSON.stringify({ id: op.id, eventId: op.eventId }),
                 });
+                if (isAuthFailure(res.status)) {
+                    authExpired = true;
+                    break;
+                }
                 if (res.ok) current = await res.json();
                 else if (res.status >= 500) break;
             } catch (_e) {
-                break; // stále bez signálu
+                break;
             }
 
             if (current && op.baseline && hasChangedSince(op.baseline, current)) {
@@ -213,9 +223,12 @@ export async function flushQueue() {
                     headers: authHeaders(),
                     body: JSON.stringify(op.body),
                 });
+                if (isAuthFailure(res.status)) {
+                    authExpired = true;
+                    break;
+                }
                 if (!res.ok && res.status >= 500) break;
                 if (!res.ok) {
-                    // Server změnu odmítl (např. neplatná data); nezkoušet znovu, ale dát vědět.
                     conflicts.push({ id: op.id, eventId: op.eventId, name: op.name, at: Date.now(), rejected: true, ourState: op.body.state ?? null });
                 }
                 if (res.ok) {
@@ -230,7 +243,12 @@ export async function flushQueue() {
         }
     } finally {
         await kvSet(CONFLICTS_KEY, conflicts);
-        setState({ syncing: false, conflicts, lastSyncAt: Date.now() });
+        setState({
+            syncing: false,
+            conflicts,
+            lastSyncAt: Date.now(),
+            authExpired,
+        });
         if (queue.length < before && typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent(OFFLINE_SYNCED_EVENT));
         }
@@ -499,6 +517,7 @@ export async function clearOfflineOnLogout() {
         conflicts: [],
         lastSyncAt: null,
         downloading: null,
+        authExpired: false,
     });
     try {
         localStorage.removeItem("offline_simulate");

@@ -13,13 +13,17 @@ import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/ut
  * Po odeslání ukáže předměty, které mezitím změnil někdo jiný (jeho změna platí).
  */
 export default function ConnectionStatus() {
-    const { online, pending, syncing, conflicts } = useOfflineStatus();
-    const show = !online || pending > 0 || syncing;
+    const { online, pending, syncing, conflicts, authExpired } = useOfflineStatus();
+    const show = !online || pending > 0 || syncing || authExpired;
 
     let text = "";
     let icon = "cloud_off";
     let bg = "var(--ink-soft)";
-    if (!online) {
+    if (authExpired && pending > 0) {
+        text = `Přihlášení vypršelo · ${pending} ${pending === 1 ? "změna čeká" : pending < 5 ? "změny čekají" : "změn čeká"} — přihlaste se znovu`;
+        icon = "lock";
+        bg = "var(--danger)";
+    } else if (!online) {
         text = pending > 0 ? `Bez signálu · ${pending} ${pending === 1 ? "změna čeká" : pending < 5 ? "změny čekají" : "změn čeká"} na odeslání` : "Bez signálu · změny se uloží do telefonu";
     } else if (syncing) {
         text = `Odesílám změny (${pending})…`;
@@ -55,7 +59,7 @@ export default function ConnectionStatus() {
                             alignItems: "center",
                             gap: 8,
                             background: bg,
-                            color: !online ? "var(--on-ink)" : "var(--accent-ink)",
+                            color: authExpired || !online ? "var(--on-ink)" : "var(--accent-ink)",
                             borderRadius: 999,
                             padding: "6px 14px",
                             fontSize: 13,
