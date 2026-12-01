@@ -187,29 +187,51 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={labelStyle}>Aktuální inventura</div>
-          <div style={{ fontWeight: 700, fontSize: 18, lineHeight: 1.25, marginTop: 4 }}>
-            {inventura ? inventura.name || `Inventura #${inventura.id}` : "Vyberte inventuru"}
-          </div>
+          {inventura ? (
+            <div style={{ fontWeight: 700, fontSize: 18, lineHeight: 1.25, marginTop: 4 }}>
+              {inventura.name || `Inventura #${inventura.id}`}
+            </div>
+          ) : (
+            <Link
+              href="/stocktakingList"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                marginTop: 6,
+                fontWeight: 700,
+                fontSize: 18,
+                lineHeight: 1.25,
+                color: "var(--accent)",
+                textDecoration: "none",
+              }}
+            >
+              Vybrat inventuru
+              <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>chevron_right</span>
+            </Link>
+          )}
         </div>
-        <Link
-          href="/stocktakingList"
-          aria-label="Změnit inventuru"
-          title="Změnit inventuru"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: "var(--surface)",
-            border: "1px solid var(--line)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "var(--fg)",
-            flexShrink: 0,
-          }}
-        >
-          <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>swap_horiz</span>
-        </Link>
+        {inventura ? (
+          <Link
+            href="/stocktakingList"
+            aria-label="Změnit inventuru"
+            title="Změnit inventuru"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "var(--fg)",
+              flexShrink: 0,
+            }}
+          >
+            <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>swap_horiz</span>
+          </Link>
+        ) : null}
       </div>
 
       {closed ? (
@@ -217,51 +239,13 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
       ) : null}
 
       {!inventura ? (
-        <>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.45 }}>
-            Inventura není vybraná. Majetek můžete prohlížet i bez ní; sken a seznam inventury vyžadují výběr.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Link
-              href="/stocktakingList"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                minHeight: 44,
-                borderRadius: 12,
-                background: "var(--accent)",
-                color: "var(--accent-ink)",
-                textDecoration: "none",
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              Vybrat inventuru
-            </Link>
-            <Link
-              href="/base-items"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                minHeight: 44,
-                borderRadius: 12,
-                background: "var(--surface-2)",
-                color: "var(--fg)",
-                border: "1px solid var(--line)",
-                textDecoration: "none",
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>inventory_2</span>
-              Procházet majetek
-            </Link>
-          </div>
-        </>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.45 }}>
+          Sken a seznam inventury vyžadují výběr.{" "}
+          <Link href="/base-items" style={{ color: "var(--fg)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>
+            Procházet majetek
+          </Link>{" "}
+          lze i bez ní.
+        </p>
       ) : null}
 
       {active ? (
@@ -301,7 +285,7 @@ function InventuraCard({ inventura, active, closed, progress, workflow }) {
   );
 }
 
-function LocationCard({ location, onChange }) {
+function LocationCard({ location, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const { buildings } = useBuildings();
   const { storeys } = useStoreys(location?.building);
@@ -319,7 +303,12 @@ function LocationCard({ location, onChange }) {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (!disabled) setOpen(true);
+        }}
+        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        title={disabled ? "Nejdřív vyberte inventuru" : undefined}
         style={{
           display: "flex",
           alignItems: "center",
@@ -330,21 +319,30 @@ function LocationCard({ location, onChange }) {
           border: "none",
           borderRadius: "var(--radius-lg)",
           padding: "14px 16px",
-          cursor: "pointer",
+          cursor: disabled ? "not-allowed" : "pointer",
           color: "var(--fg)",
+          opacity: disabled ? 0.55 : 1,
         }}
       >
-        <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 22, color: "var(--accent)" }}>place</span>
+        <span
+          className="material-icons-round"
+          aria-hidden="true"
+          style={{ fontSize: 22, color: disabled ? "var(--muted)" : "var(--accent)" }}
+        >
+          place
+        </span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ ...labelStyle, display: "block" }}>Jsem v místnosti</span>
           <span style={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
             {text}
           </span>
         </span>
-        <span style={{ fontWeight: 700, fontSize: 13, color: "var(--accent)" }}>Změnit</span>
+        <span style={{ fontWeight: 700, fontSize: 13, color: disabled ? "var(--muted)" : "var(--accent)" }}>
+          Změnit
+        </span>
       </button>
       <LocationPickerModal
-        isOpen={open}
+        isOpen={open && !disabled}
         onClose={() => setOpen(false)}
         initialLocation={location}
         onSave={(loc) => onChange(loc?.noLocation ? null : { building: loc.building, storey: loc.storey, room: loc.room })}
@@ -495,7 +493,11 @@ export default function Home() {
         />
 
         {inventuraActive || !selectedInventura ? (
-          <LocationCard location={location} onChange={changeLocation} />
+          <LocationCard
+            location={location}
+            onChange={changeLocation}
+            disabled={!selectedInventura}
+          />
         ) : null}
 
         {inventuraActive ? (
