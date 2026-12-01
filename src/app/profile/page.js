@@ -50,7 +50,7 @@ export default function ProfilePage() {
   const { online } = useOfflineStatus();
 
   const handleLogout = async () => {
-    clearAuthToken();
+    await clearAuthToken();
     clearCurrentUserCache();
     invalidateInventuraProgress();
     try {

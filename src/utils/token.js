@@ -1,16 +1,14 @@
-// Simple token management
-const TOKEN_KEY = 'auth_token';
+const TOKEN_KEY = "auth_token";
+const PRESENT_KEY = "auth_present";
 
-export const getAuthToken = () => {
-  if (typeof window === 'undefined') return null;
-  
-  const cookies = document.cookie.split(';');
+function readCookie(name) {
+  if (typeof window === "undefined") return null;
+  const cookies = document.cookie.split(";");
   for (const cookie of cookies) {
     const trimmed = cookie.trim();
-    const eq = trimmed.indexOf('=');
+    const eq = trimmed.indexOf("=");
     if (eq < 0) continue;
-    const name = trimmed.slice(0, eq);
-    if (name !== TOKEN_KEY) continue;
+    if (trimmed.slice(0, eq) !== name) continue;
     const value = trimmed.slice(eq + 1);
     try {
       return decodeURIComponent(value);
@@ -18,46 +16,61 @@ export const getAuthToken = () => {
       return value;
     }
   }
-  
   return null;
+}
+
+/** Legacy readable token only (pre-HttpOnly). New logins use HttpOnly + proxy Bearer. */
+function legacyReadableToken() {
+  return readCookie(TOKEN_KEY);
+}
+
+export const getAuthToken = () => legacyReadableToken();
+
+export const setAuthToken = async (token) => {
+  if (typeof window === "undefined") return;
+  const body = new URLSearchParams();
+  body.set("token", token);
+  const res = await fetch("/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+    credentials: "same-origin",
+    redirect: "manual",
+  });
+  if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400) || res.ok) {
+    return;
+  }
+  throw new Error(`Auth failed (${res.status})`);
 };
 
-export const setAuthToken = (token) => {
-  if (typeof window === 'undefined') return;
-  const isSecure = window.location.protocol === 'https:';
-  document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax; ${isSecure ? 'Secure;' : ''}`;
-};
-
-export const clearAuthToken = () => {
-  if (typeof window === 'undefined') return;
-  // Clear cookie
+export const clearAuthToken = async () => {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/auth", { method: "DELETE", credentials: "same-origin" });
+  } catch (_e) {}
   document.cookie = `${TOKEN_KEY}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  document.cookie = `${PRESENT_KEY}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 };
 
 export const getAuthHeaders = () => {
-  const token = getAuthToken();
-  if (!token) {
-    throw new Error('No authentication token found');
+  const headers = { "Content-Type": "application/json" };
+  const legacy = legacyReadableToken();
+  if (legacy) {
+    headers.Authorization = `Bearer ${legacy}`;
   }
-  return {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
-  };
+  return headers;
 };
 
 export const getAuthHeadersSafe = () => {
-  const token = getAuthToken();
-  if (!token) {
-    return {
-      'Content-Type': 'application/json'
-    };
+  try {
+    return getAuthHeaders();
+  } catch (_e) {
+    return { "Content-Type": "application/json" };
   }
-  return {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
-  };
 };
 
 export const isAuthenticated = () => {
-  return !!getAuthToken();
-}; 
+  if (typeof window === "undefined") return false;
+  if (readCookie(PRESENT_KEY) === "1") return true;
+  return !!legacyReadableToken();
+};

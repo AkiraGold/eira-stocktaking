@@ -54,7 +54,7 @@ export default function ErrorPage() {
   const cooldownLeft = rateLimit ? Math.max(0, Math.ceil((cooldownUntil - now) / 1000)) : 0;
   const blocked = isSettingToken || !token.trim() || cooldownLeft > 0;
 
-  const handleSetToken = () => {
+  const handleSetToken = async () => {
     if (!token.trim() || cooldownLeft > 0) return;
 
     if (rateLimit) {
@@ -65,7 +65,7 @@ export default function ErrorPage() {
 
     setIsSettingToken(true);
     try {
-      setAuthToken(token.trim());
+      await setAuthToken(token.trim());
       window.location.assign("/");
     } catch (error) {
       console.error("Error setting token:", error);
@@ -134,13 +134,15 @@ export default function ErrorPage() {
               className="text-xs block mt-2 p-2 rounded"
               style={{ background: "var(--surface-2)", color: "var(--fg)" }}
             >
-              {`<form method="POST" action="/">`}
+              {`<form method="POST" action="/api/auth">`}
               <br />
               {`  <input type="hidden" name="token" value="your-token" />`}
               <br />
               {`  <button type="submit">Otevřít aplikaci</button>`}
               <br />
               {`</form>`}
+              <br />
+              {`nebo /api/auth?token=…`}
             </code>
 
             <div className="mt-4 p-3 rounded" style={{ background: "var(--surface-2)" }}>

@@ -46,8 +46,11 @@ function buildForwardHeaders(requestHeaders) {
   return headers;
 }
 
-function buildExpiredAuthCookieHeader() {
-  return "auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+function buildExpiredAuthCookieHeaders() {
+  return [
+    "auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; HttpOnly",
+    "auth_present=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax",
+  ];
 }
 
 async function proxy(request, context) {
@@ -73,7 +76,9 @@ async function proxy(request, context) {
 
     // If backend rejects token, clear client auth cookie so UI exits quickly.
     if (upstreamResponse.status === 401) {
-      responseHeaders.append("Set-Cookie", buildExpiredAuthCookieHeader());
+      for (const cookie of buildExpiredAuthCookieHeaders()) {
+        responseHeaders.append("Set-Cookie", cookie);
+      }
     }
 
     return new Response(upstreamResponse.body, {
