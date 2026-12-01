@@ -3,25 +3,31 @@ import { useItemImage } from "@/hooks/useItemImage";
 import { processImageForEira } from "@/utils/processImageForEira";
 import CenteredModal from "@/components/molecules/CenteredModal";
 
+const iconBtnStyle = {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    padding: 0,
+    background: "var(--surface)",
+    border: "1px solid var(--line)",
+    color: "var(--fg)",
+    display: "grid",
+    placeItems: "center",
+    cursor: "pointer",
+    boxSizing: "border-box",
+    flex: "none",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+};
+
 function PictureInputButton({ onClick, title, children, style = {}, disabled = false, ...rest }) {
     return (
         <button
             type="button"
             onClick={onClick}
             disabled={disabled}
-            style={{
-                borderRadius: "1rem",
-                padding: "0.75rem",
-                background: 'var(--fg)',
-                border: "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                ...style
-            }}
-            className="flex items-center justify-center hover:opacity-80 active:opacity-80 focus:opacity-80"
+            style={{ ...iconBtnStyle, opacity: disabled ? 0.55 : 1, ...style }}
             title={title}
+            aria-label={title}
             {...rest}
         >
             {children}
@@ -228,20 +234,24 @@ export default function PictureInput({ label, onChange, value, editMode = false,
                         <span style={{ color: 'var(--fg)', opacity: "50%", fontSize: 32 }} className="material-icons-round">image_not_supported</span>
                     )
                 )}
-                <div style={{
-                    position: "absolute",
-                    top: "1rem",
-                    right: "1rem",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.5rem",
-                    zIndex: 2
-                }}>
+                <div
+                    style={{
+                        position: "absolute",
+                        top: 10,
+                        right: 10,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                        zIndex: 2,
+                    }}
+                >
                     <PictureInputButton
                         onClick={toggleObjectFit}
                         title={objectFit === "cover" ? "Přepnout na obsah (contain)" : "Přepnout na oříznutí (cover)"}
                     >
-                        <span className="material-icons-round" style={{ color: 'var(--accent-ink)', fontSize: 14 }}>{objectFit === "cover" ? "fit_screen" : "crop"}</span>
+                        <span className="material-icons-round" style={{ fontSize: 18, color: "inherit", lineHeight: 1 }}>
+                            {objectFit === "cover" ? "fit_screen" : "crop"}
+                        </span>
                     </PictureInputButton>
                     {editMode && (
                         <>
@@ -250,10 +260,18 @@ export default function PictureInput({ label, onChange, value, editMode = false,
                                 disabled={processing}
                                 title="Vybrat fotku (galerie nebo fotoaparát)"
                             >
-                                <span className="material-icons-round" style={{ color: 'var(--accent-ink)', fontSize: 14 }}>photo_library</span>
+                                <span className="material-icons-round" style={{ fontSize: 18, color: "inherit", lineHeight: 1 }}>
+                                    photo_library
+                                </span>
                             </PictureInputButton>
-                            <PictureInputButton onClick={handleDelete}>
-                                <span className="material-icons-round" style={{ color: "var(--danger)", fontSize: 14 }}>delete</span>
+                            <PictureInputButton
+                                onClick={handleDelete}
+                                title="Smazat fotku"
+                                style={{ color: "var(--danger)" }}
+                            >
+                                <span className="material-icons-round" style={{ fontSize: 18, color: "inherit", lineHeight: 1 }}>
+                                    delete
+                                </span>
                             </PictureInputButton>
                         </>
                     )}

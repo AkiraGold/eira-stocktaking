@@ -3,11 +3,11 @@ import React, { useState } from "react";
 import LocationModalTrigger from "@/components/molecules/LocationModalTrigger";
 import LocationPickerModal from "@/components/organisms/LocationPickerModal";
 
-export default function LocationPicker({ 
-  value = null, 
-  onChange, 
-  editMode = true, 
-  label = "Lokace:",
+export default function LocationPicker({
+  value = null,
+  onChange,
+  editMode = true,
+  label = null,
   onModalOpen,
   onModalClose
 }) {

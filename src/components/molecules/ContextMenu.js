@@ -8,9 +8,16 @@ const styles = {
   trigger: {
     background: 'none',
     border: 'none',
-    padding: '5px',
-    margin: '-5px',
+    width: 32,
+    height: 32,
+    padding: 0,
+    margin: 0,
+    borderRadius: 10,
+    display: 'grid',
+    placeItems: 'center',
     cursor: 'pointer',
+    color: 'var(--muted)',
+    flex: 'none',
   },
   row: {
     background: 'none',
@@ -81,7 +88,7 @@ export function ContextRow({ icon, label, action, color = 'var(--on-ink)', close
   );
 }
 
-export function ContextButton({ children }) {
+export function ContextButton({ children, icon = "more_vert", ariaLabel = "Další akce", color }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const menuRef = useRef(null);
@@ -141,19 +148,22 @@ export function ContextButton({ children }) {
   );
 
   return (
-    <span ref={triggerRef} style={{ display: 'inline-block' }}>
+    <span ref={triggerRef} style={{ display: 'inline-flex', flex: 'none', alignSelf: 'center' }}>
       <button
         type="button"
         className="focus:outline-none"
-        style={styles.trigger}
-        aria-label="Další akce"
+        style={color ? { ...styles.trigger, color } : styles.trigger}
+        aria-label={ariaLabel}
         aria-expanded={open}
         onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           setOpen((v) => !v);
         }}
       >
-        <span className="material-icons-round text-xl" style={{ color: 'var(--fg)' }}>more_horiz</span>
+        <span className="material-icons-round" style={{ fontSize: 20, color: 'inherit', lineHeight: 1 }}>
+          {icon}
+        </span>
       </button>
       {typeof window !== 'undefined' && menu && createPortal(menu, document.body)}
     </span>

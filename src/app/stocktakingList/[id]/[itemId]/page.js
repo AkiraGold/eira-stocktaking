@@ -117,14 +117,12 @@ export default function StocktakingListItemDetail() {
         setActionModalOpen(true);
     };
 
-    // Opětovné načtení po uložení nemá překrýt obrazovku načítáním.
     if (loading && !fetchedItem) return <PageLoadingScreen />;
     if (error && !fetchedItem) return <PageLoadingScreen message={`Chyba: ${error.message}`} />;
     if (!fetchedItem) return <PageLoadingScreen message="Položka nenalezena" />;
 
     const item = { ...fetchedItem, location: editItem?.location };
 
-    /** Změna stavu z přepínače: uloží se hned a krátce nabídne Vrátit zpět. */
     const changeState = async (target, message, errorMessage) => {
         if (!item) return;
         const prev = { state: item.state, location: item.location };

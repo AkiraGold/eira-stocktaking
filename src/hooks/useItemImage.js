@@ -39,6 +39,7 @@ function delayReadyFor(itemImage, debugDelayMs) {
 export function useItemImage({
   itemId,
   itemImage,
+  /** @deprecated ignored — row/picture cards also lazy-load thumbs */
   compact = false,
   enableLazyImageFetch = false,
   fetchByIdWhenMissing = true,
@@ -52,7 +53,7 @@ export function useItemImage({
     delayReadyFor(itemImage, getImageDebugDelayMs())
   );
 
-  const resetKey = `${itemId}|${itemImage}|${compact}|${enableLazyImageFetch}|${debugDelayMs}`;
+  const resetKey = `${itemId}|${itemImage}|${enableLazyImageFetch}|${fetchByIdWhenMissing}|${debugDelayMs}`;
   const [prevResetKey, setPrevResetKey] = React.useState(resetKey);
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
@@ -76,10 +77,10 @@ export function useItemImage({
     if (normalizeInlineImage(itemImage)) return;
     const timer = setTimeout(() => setDelayReady(true), debugDelayMs);
     return () => clearTimeout(timer);
-  }, [itemId, itemImage, compact, enableLazyImageFetch, debugDelayMs]);
+  }, [itemId, itemImage, enableLazyImageFetch, debugDelayMs]);
 
   React.useEffect(() => {
-    if (!enableLazyImageFetch || compact || itemImage) return;
+    if (!enableLazyImageFetch || itemImage) return;
     const node = containerRef.current;
     if (!node) return;
 
@@ -98,21 +99,13 @@ export function useItemImage({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [enableLazyImageFetch, compact, itemImage, itemId, observerRootMargin]);
+  }, [enableLazyImageFetch, itemImage, itemId, observerRootMargin]);
 
   const inlineImageSrc = normalizeInlineImage(itemImage);
-  const shouldAttemptIdFallback =
-    !compact &&
-    !inlineImageSrc &&
-    !!itemId &&
-    (enableLazyImageFetch ? true : fetchByIdWhenMissing);
+  const shouldAttemptIdFallback = !inlineImageSrc && !!itemId && fetchByIdWhenMissing;
 
   const shouldUseIdFallback =
-    !compact &&
-    !inlineImageSrc &&
-    itemId &&
-    delayReady &&
-    (enableLazyImageFetch ? isVisible : fetchByIdWhenMissing);
+    shouldAttemptIdFallback && delayReady && (enableLazyImageFetch ? isVisible : true);
 
   const lazyImageSrc =
     shouldUseIdFallback

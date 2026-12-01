@@ -1,99 +1,97 @@
 import React from "react";
 import Link from "next/link";
 
+const iconBtnStyle = {
+  width: 32,
+  height: 32,
+  borderRadius: 10,
+  background: "var(--surface)",
+  border: "1px solid var(--line)",
+  color: "var(--fg)",
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  cursor: "pointer",
+  flex: "none",
+  textDecoration: "none",
+  boxSizing: "border-box",
+};
+
 export default function HeadingCard({
-    heading,
-    leftActions = [],
-    rightActions = [],
-    extraRow = null
+  heading = null,
+  leftActions = [],
+  rightActions = [],
+  trailing = null,
 }) {
-    const renderAction = (action, idx, position) => {
-        const commonStyle = {
-            background: "var(--accent-ink)",
-            color: "var(--accent)",
-            border: "none",
-            borderRadius: 16,
-            width: 38,
-            height: 38,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 0,
-            cursor: "pointer",
-        };
+  const renderAction = (action, idx, position) => {
+    const icon = (
+      <span className="material-icons-round" style={{ fontSize: 18 }} aria-hidden="true">
+        {action.icon}
+      </span>
+    );
 
-        if (action.href) {
-            return (
-                <Link
-                    key={`${position}-${idx}`}
-                    href={action.href}
-                    style={commonStyle}
-                    title={action.title}
-                    aria-label={action.title || action.icon}
-                >
-                    <span className="material-icons-round" style={{ fontSize: 16 }}>
-                        {action.icon}
-                    </span>
-                </Link>
-            );
-        }
-
-        return (
-            <button
-                key={`${position}-${idx}`}
-                type="button"
-                onClick={action.onClick}
-                style={commonStyle}
-                title={action.title}
-                aria-label={action.title || action.icon}
-            >
-                <span className="material-icons-round" style={{ fontSize: 16 }}>
-                    {action.icon}
-                </span>
-            </button>
-        );
-    };
+    if (action.href) {
+      return (
+        <Link
+          key={`${position}-${idx}`}
+          href={action.href}
+          style={iconBtnStyle}
+          title={action.title}
+          aria-label={action.title || action.icon}
+        >
+          {icon}
+        </Link>
+      );
+    }
 
     return (
-        <div
-            style={{
-                background: "var(--accent)",
-                color: "var(--accent-ink)",
-                borderRadius: 16,
-                padding: 16,
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-                width: "100%"
-            }}
-        >
-            <div
-                style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    minHeight: 38
-                }}
-            >
-                <div style={{ display: "flex", gap: 8 }}>
-                    {leftActions.length > 0 ? (
-                        leftActions.map((action, idx) => renderAction(action, idx, 'left'))
-                    ) : (
-                        <div style={{ width: 32, height: 32 }} />
-                    )}
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                    {rightActions.length > 0 &&
-                        rightActions.map((action, idx) => renderAction(action, idx, 'right'))}
-                </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <div style={{ color: "var(--accent-ink)", fontWeight: 700, fontSize: 32 }}>{heading}</div>
-                {extraRow && (
-                    <div style={{ color: "var(--accent-ink)", fontWeight: 700, fontSize: 16 }}>{extraRow}</div>
-                )}
-            </div>
-        </div>
+      <button
+        key={`${position}-${idx}`}
+        type="button"
+        onClick={action.onClick}
+        style={iconBtnStyle}
+        title={action.title}
+        aria-label={action.title || action.icon}
+      >
+        {icon}
+      </button>
     );
+  };
+
+  return (
+    <header
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: 8,
+        width: "100%",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
+        {leftActions.map((action, idx) => renderAction(action, idx, "left"))}
+        {heading ? (
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: "var(--f-display)",
+              fontSize: 20,
+              fontWeight: 700,
+              lineHeight: 1.2,
+              color: "var(--fg)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {heading}
+          </h1>
+        ) : null}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        {rightActions.map((action, idx) => renderAction(action, idx, "right"))}
+        {trailing}
+      </div>
+    </header>
+  );
 }

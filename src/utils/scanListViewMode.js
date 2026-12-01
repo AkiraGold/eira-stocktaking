@@ -1,12 +1,18 @@
 const STORAGE_KEY = "scanListViewMode";
-const VALID = new Set(["grid", "detailed", "compact"]);
+const VALID = new Set(["picture", "detailed"]);
+
+/** Map legacy grid/compact onto picture. */
+function normalize(v) {
+    if (v === "detailed") return "detailed";
+    if (VALID.has(v) || v === "grid" || v === "compact") return "picture";
+    return "picture";
+}
 
 export function readScanListViewMode() {
-    if (typeof window === "undefined") return "detailed";
+    if (typeof window === "undefined") return "picture";
     try {
-        const v = localStorage.getItem(STORAGE_KEY);
-        return VALID.has(v) ? v : "detailed";
+        return normalize(localStorage.getItem(STORAGE_KEY));
     } catch (_e) {
-        return "detailed";
+        return "picture";
     }
 }

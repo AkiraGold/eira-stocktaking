@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import HeadingCard from "@/components/molecules/HeadingCard";
 import LocationPickerModal from "@/components/organisms/LocationPickerModal";
 import { useSelectedInventura } from "@/hooks/useSelectedInventura";
 import { useSettings } from "@/hooks/useSettings";
@@ -446,43 +447,50 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col items-center" style={{ background: "var(--bg)", padding: "1rem" }}>
       <main className="flex flex-col container" style={{ gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
-          <h1 style={{ flex: 1, fontSize: 24, fontWeight: 800, margin: 0, color: "var(--fg)" }}>Přehled</h1>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              borderRadius: 999,
-              padding: "3px 10px",
-              fontSize: 12,
-              fontWeight: 700,
-              background: online ? "var(--accent-soft)" : "var(--st-no-bg)",
-              color: online ? "var(--accent)" : "var(--st-no)",
-            }}
-          >
-            {online ? "Online" : "Bez signálu"}
-          </span>
-          <Link
-            href="/profile"
-            aria-label="Profil"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 999,
-              background: "var(--accent-soft)",
-              color: "var(--accent)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 700,
-              fontSize: 12,
-              textDecoration: "none",
-            }}
-          >
-            {initials(user)}
-          </Link>
-        </div>
+        <HeadingCard
+          heading="Přehled"
+          trailing={
+            <>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  borderRadius: 999,
+                  padding: "4px 10px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  background: online ? "var(--st-ok-bg)" : "var(--st-mv-bg)",
+                  color: online ? "var(--st-ok)" : "var(--st-mv)",
+                }}
+              >
+                <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14 }}>
+                  {online ? "check_circle" : "warning"}
+                </span>
+                {online ? "Online" : "Bez signálu"}
+              </span>
+              <Link
+                href="/profile"
+                aria-label="Profil"
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: "50%",
+                  background: "var(--accent-soft)",
+                  color: "var(--accent)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontWeight: 700,
+                  fontSize: 11,
+                  textDecoration: "none",
+                  flex: "none",
+                }}
+              >
+                {initials(user)}
+              </Link>
+            </>
+          }
+        />
 
         <InventuraCard
           inventura={selectedInventura}

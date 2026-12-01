@@ -6,7 +6,15 @@ import { buildStocktakingItemUrl } from "@/utils/inventoryNavigation";
 import StocktakingItemCard from "@/components/organisms/StocktakingItemCard";
 import StocktakingItemCardSkeleton from "@/components/organisms/StocktakingItemCardSkeleton";
 
+/** Map legacy stored view modes onto picture / detailed. */
+export function normalizeListViewMode(viewMode) {
+    if (viewMode === "detailed") return "detailed";
+    // grid + compact + picture → picture-left row (wide screens auto-grid via CSS)
+    return "picture";
+}
+
 const MemoStocktakingItemCard = memo(StocktakingItemCard, (prev, next) => {
+    if (prev.variant !== next.variant) return false;
     if (prev.compact !== next.compact) return false;
     if (prev.renderActions !== next.renderActions) return false;
     if (prev.renderQuickActions !== next.renderQuickActions) return false;
@@ -21,7 +29,8 @@ const MemoStocktakingItemCard = memo(StocktakingItemCard, (prev, next) => {
         a.note === b.note &&
         a.state === b.state &&
         a.lastCheck === b.lastCheck &&
-        a.image === b.image
+        a.image === b.image &&
+        a.hasImage === b.hasImage
     );
 });
 MemoStocktakingItemCard.displayName = "MemoStocktakingItemCard";
@@ -34,7 +43,7 @@ function ItemLink({ stocktakingId, itemId, children, onNavigate, itemDetailRetur
             })}
             scroll={false}
             onClick={() => onNavigate?.(itemId)}
-            style={{ textDecoration: "none" }}
+            style={{ textDecoration: "none", color: "inherit", minWidth: 0 }}
             data-feed-item-id={itemId}
         >
             {children}
@@ -42,37 +51,31 @@ function ItemLink({ stocktakingId, itemId, children, onNavigate, itemDetailRetur
     );
 }
 
-/**
- * List + skeletons for stocktaking list page (grid / detailed / compact).
- */
-function AppendSkeletonTail({ viewMode, pageSize }) {
-    if (viewMode === "grid") {
-        return (
-            <div className="grid grid-cols-2 gap-4 auto-rows-fr mt-4">
-                {Array.from({ length: pageSize }, (_, index) => (
-                    <StocktakingItemCardSkeleton key={`append-skel-${index}`} compact={false} />
-                ))}
-            </div>
-        );
-    }
-    if (viewMode === "detailed") {
-        return (
-            <>
-                {Array.from({ length: pageSize }, (_, index) => (
-                    <StocktakingItemCardSkeleton key={`append-skel-${index}`} compact={false} />
-                ))}
-            </>
-        );
-    }
+/** One list that stacks on phone and becomes a CSS grid on wide screens. */
+function ListShell({ children }) {
     return (
-        <>
-            {Array.from({ length: pageSize }, (_, index) => (
-                <StocktakingItemCardSkeleton key={`append-skel-${index}`} compact={true} />
-            ))}
-        </>
+        <div
+            className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3"
+            style={{ width: "100%" }}
+        >
+            {children}
+        </div>
     );
 }
 
+function SkeletonBatch({ variant, pageSize, prefix }) {
+    return (
+        <ListShell>
+            {Array.from({ length: pageSize }, (_, index) => (
+                <StocktakingItemCardSkeleton key={`${prefix}-${index}`} variant={variant} />
+            ))}
+        </ListShell>
+    );
+}
+
+/**
+ * Inventura list: picture-left rows (mockup 3/7). Wide screens auto-grid via CSS.
+ */
 export default function StocktakingListItemViews({
     viewMode,
     loading,
@@ -85,80 +88,38 @@ export default function StocktakingListItemViews({
     onItemNavigate,
     itemDetailReturnTo,
 }) {
+    const variant = normalizeListViewMode(viewMode);
+
     if (loading) {
-        if (viewMode === "grid") {
-            return (
-                <div className="grid grid-cols-2 gap-4 auto-rows-fr">
-                    {Array.from({ length: pageSize }, (_, index) => (
-                        <StocktakingItemCardSkeleton key={`skeleton-${index}`} compact={false} />
-                    ))}
-                </div>
-            );
-        }
-        if (viewMode === "detailed") {
-            return Array.from({ length: pageSize }, (_, index) => (
-                <StocktakingItemCardSkeleton key={`skeleton-${index}`} compact={false} />
-            ));
-        }
-        return Array.from({ length: pageSize }, (_, index) => (
-            <StocktakingItemCardSkeleton key={`skeleton-${index}`} compact={true} />
-        ));
-    }
-
-    if (viewMode === "grid") {
-        return (
-            <>
-                <div className="grid grid-cols-2 gap-4 auto-rows-fr">
-                    {items.map((item) => (
-                        <ItemLink key={item.id} stocktakingId={stocktakingId} itemId={item.id} onNavigate={onItemNavigate} itemDetailReturnTo={itemDetailReturnTo}>
-                            <MemoStocktakingItemCard
-                                item={item}
-                                renderActions={renderItemActions}
-                                renderQuickActions={renderItemQuickActions}
-                                compact={false}
-                                enableLazyImageFetch={true}
-                            />
-                        </ItemLink>
-                    ))}
-                </div>
-                {appendLoading ? <AppendSkeletonTail viewMode="grid" pageSize={pageSize} /> : null}
-            </>
-        );
-    }
-
-    if (viewMode === "detailed") {
-        return (
-            <>
-                {items.map((item) => (
-                    <ItemLink key={item.id} stocktakingId={stocktakingId} itemId={item.id} onNavigate={onItemNavigate} itemDetailReturnTo={itemDetailReturnTo}>
-                        <MemoStocktakingItemCard
-                            item={item}
-                            renderActions={renderItemActions}
-                                renderQuickActions={renderItemQuickActions}
-                            compact={false}
-                            enableLazyImageFetch={true}
-                        />
-                    </ItemLink>
-                ))}
-                {appendLoading ? <AppendSkeletonTail viewMode="detailed" pageSize={pageSize} /> : null}
-            </>
-        );
+        return <SkeletonBatch variant={variant} pageSize={pageSize} prefix="skeleton" />;
     }
 
     return (
         <>
-            {items.map((item) => (
-                <ItemLink key={item.id} stocktakingId={stocktakingId} itemId={item.id} onNavigate={onItemNavigate} itemDetailReturnTo={itemDetailReturnTo}>
-                    <MemoStocktakingItemCard
-                        item={item}
-                        renderActions={renderItemActions}
-                                renderQuickActions={renderItemQuickActions}
-                        compact={true}
-                        enableLazyImageFetch={true}
-                    />
-                </ItemLink>
-            ))}
-            {appendLoading ? <AppendSkeletonTail viewMode="compact" pageSize={pageSize} /> : null}
+            <ListShell>
+                {items.map((item) => (
+                    <ItemLink
+                        key={item.id}
+                        stocktakingId={stocktakingId}
+                        itemId={item.id}
+                        onNavigate={onItemNavigate}
+                        itemDetailReturnTo={itemDetailReturnTo}
+                    >
+                        <MemoStocktakingItemCard
+                            item={item}
+                            variant={variant}
+                            renderActions={renderItemActions}
+                            renderQuickActions={renderItemQuickActions}
+                            enableLazyImageFetch={true}
+                        />
+                    </ItemLink>
+                ))}
+            </ListShell>
+            {appendLoading ? (
+                <div style={{ marginTop: 8 }}>
+                    <SkeletonBatch variant={variant} pageSize={pageSize} prefix="append-skel" />
+                </div>
+            ) : null}
         </>
     );
 }

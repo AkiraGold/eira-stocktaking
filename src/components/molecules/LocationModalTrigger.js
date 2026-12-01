@@ -1,68 +1,106 @@
-"use client"
+"use client";
 import React from "react";
 import { useBuildings, useStoreys, useRooms } from "@/hooks/useBuildings";
 
-export default function LocationModalTrigger({ onClick, location, editMode = true, label= "Lokace:" }) {
+function formatLocationParts(buildingText, storeyText, roomText) {
+  const clean = (p) => {
+    const s = p != null ? String(p).trim() : "";
+    return s && s !== "-" ? s : null;
+  };
+  const building = clean(buildingText);
+  const storey = clean(storeyText);
+  const room = clean(roomText);
+  if (room) return [storey || building, room].filter(Boolean).join(" · ");
+  if (storey) return [building, storey].filter(Boolean).join(" · ");
+  if (building) return building;
+  return "Vyberte místnost";
+}
+
+export default function LocationModalTrigger({
+  onClick,
+  location,
+  editMode = true,
+  label = null,
+  actionIcon = "edit",
+  actionLabel = "Změnit místnost",
+}) {
   const { buildings } = useBuildings();
-  const building = Array.isArray(buildings) ? buildings.find(b => b.id === location?.building) : undefined;
+  const building = Array.isArray(buildings) ? buildings.find((b) => b.id === location?.building) : undefined;
   const { storeys } = useStoreys(location?.building);
-  const storey = Array.isArray(storeys) ? storeys.find(s => s.id === location?.storey) : undefined;
+  const storey = Array.isArray(storeys) ? storeys.find((s) => s.id === location?.storey) : undefined;
   const { rooms } = useRooms(location?.building, location?.storey);
-  const room = Array.isArray(rooms) ? rooms.find(r => r.id === location?.room) : undefined;
+  const room = Array.isArray(rooms) ? rooms.find((r) => r.id === location?.room) : undefined;
 
-  const buildingText = building?.text || location?.building || "-";
-  const storeyText = storey?.text || location?.storey || "-";
-  const roomText = room?.text || location?.room || "-";
+  const buildingText = building?.text || null;
+  const storeyText = storey?.text || null;
+  const roomText = room?.text || null;
+  const text = formatLocationParts(buildingText, storeyText, roomText);
+  const hasLocation = Boolean(location?.building || location?.storey || location?.room);
+  const showLabel = Boolean(label);
 
-  const content = (
+  const row = (
     <>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
-        <div style={{ color: "var(--muted)", fontWeight: 500, fontSize: 14, marginBottom: 2 }}>
-          {label}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span className="material-icons-round" style={{ fontSize: 14, color: 'var(--fg)' }}>
-            location_on
+      <span
+        className="material-icons-round"
+        aria-hidden="true"
+        style={{ fontSize: 18, color: "var(--accent)", flexShrink: 0 }}
+      >
+        location_on
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        {showLabel ? (
+          <span style={{ display: "block", color: "var(--muted)", fontWeight: 500, fontSize: 12, marginBottom: 2 }}>
+            {label}
           </span>
-          <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--fg)' }}>
-            {buildingText}, {storeyText}, {roomText}
-          </span>
-        </div>
-      </div>
-      {editMode && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: 8 }}>
-          <span className="material-icons-round" style={{ fontSize: 14, color: 'var(--fg)' }}>
-            edit
-          </span>
-        </div>
-      )}
+        ) : null}
+        <span
+          style={{
+            display: "block",
+            fontWeight: 700,
+            fontSize: 14,
+            color: "var(--fg)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {text}
+        </span>
+      </span>
+      {editMode ? (
+        <span
+          className="material-icons-round"
+          aria-hidden="true"
+          style={{ fontSize: 18, color: "var(--accent)", flexShrink: 0 }}
+        >
+          {actionIcon}
+        </span>
+      ) : null}
     </>
   );
 
+  const shellStyle = {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    boxSizing: "border-box",
+    textAlign: "left",
+    background: "var(--accent-soft)",
+    border: "none",
+    borderRadius: 12,
+    padding: "10px 12px",
+    color: "var(--fg)",
+    opacity: hasLocation || editMode ? 1 : 0.75,
+  };
+
   if (editMode) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          width: "100%",
-          textAlign: "left",
-          background: "none",
-          border: "none",
-          padding: 0,
-          cursor: "pointer"
-        }}
-      >
-        {content}
+      <button type="button" onClick={onClick} aria-label={actionLabel} style={{ ...shellStyle, cursor: "pointer" }}>
+        {row}
       </button>
     );
-  } else {
-    return (
-      <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
-        {content}
-      </div>
-    );
   }
-} 
+
+  return <div style={shellStyle}>{row}</div>;
+}

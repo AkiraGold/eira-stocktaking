@@ -66,7 +66,7 @@ export default function StocktakingOperationsList() {
                     heading="Inventura"
                     leftActions={[headingBackAction(HOME_PATH)]}
                     rightActions={[
-                        { icon: "sort", onClick: () => setIsOptionsModalOpen(true) }
+                        { icon: "sort", onClick: () => setIsOptionsModalOpen(true), title: "Řazení" },
                     ]}
                 />
 

@@ -1,4 +1,4 @@
-import React, { useRef, useLayoutEffect, useState } from "react";
+import React from "react";
 
 export default function TextInput({
     label,
@@ -11,96 +11,59 @@ export default function TextInput({
     multiline = false,
     ...props
 }) {
-    const labelRef = useRef(null);
-    const [labelDims, setLabelDims] = useState({ width: 0, height: 0 });
-
-    useLayoutEffect(() => {
-        if (labelRef.current) {
-            setLabelDims({
-                width: labelRef.current.offsetWidth,
-                height: labelRef.current.offsetHeight
-            });
-        }
-    }, [label, value]);
+    const fieldStyle = {
+        width: "100%",
+        boxSizing: "border-box",
+        margin: 0,
+        padding: multiline ? "10px 12px" : "12px",
+        borderRadius: 12,
+        border: "1px solid var(--line)",
+        background: "var(--surface-2)",
+        color: "var(--fg)",
+        fontSize: 14,
+        fontFamily: "var(--f-body)",
+        fontWeight: 600,
+        lineHeight: 1.4,
+        outline: "none",
+        minHeight: multiline ? 88 : 48,
+        resize: multiline ? "vertical" : undefined,
+        ...inputStyle,
+    };
 
     return (
-        <div style={{ width: "100%", position: "relative", marginTop: 8 }}>
-            {label && (
-                <>
-                    <div
-                        style={{
-                            position: "absolute",
-                            left: 12,
-                            top: -0,
-                            width: labelDims.width,
-                            height: "2px",
-                            background: 'var(--surface)',
-                            zIndex: 1,
-                            pointerEvents: "none",
-                            transition: "width 0.1s"
-                        }}
-                    />
-                    <label
-                        ref={labelRef}
-                        style={{
-                            position: "absolute",
-                            left: 12,
-                            top: -9,
-                            zIndex: 2,
-                            fontWeight: 400,
-                            fontSize: "0.75rem",
-                            color: "var(--muted)",
-                            background: "transparent",
-                            padding: "0 4px",
-                            ...labelStyle
-                        }}
-                    >
-                        {label}
-                    </label>
-                </>
-            )}
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
+            {label ? (
+                <span
+                    style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: "var(--muted)",
+                        ...labelStyle,
+                    }}
+                >
+                    {label}
+                </span>
+            ) : null}
             {multiline || type === "textarea" ? (
                 <textarea
+                    className="eira-text-input"
                     value={value}
                     onChange={onChange}
                     placeholder={placeholder}
-                    style={{
-                        width: "100%",
-                        padding: "0.5rem",
-                        borderRadius: 8,
-                        border: "1px solid var(--line)",
-                        background: "var(--surface)",
-                        color: "var(--fg)",
-                        fontSize: "1rem",
-                        outline: "none",
-                        minHeight: 40,
-                        resize: "vertical",
-                        boxSizing: "border-box",
-                        ...inputStyle
-                    }}
+                    style={fieldStyle}
                     {...props}
                 />
             ) : (
                 <input
+                    className="eira-text-input"
                     type={type}
                     value={value}
                     onChange={onChange}
                     placeholder={placeholder}
-                    style={{
-                        width: "100%",
-                        padding: "0.5rem",
-                        borderRadius: 8,
-                        border: "1px solid var(--line)",
-                        background: "var(--surface)",
-                        color: "var(--fg)",
-                        fontSize: "1rem",
-                        outline: "none",
-                        boxSizing: "border-box",
-                        ...inputStyle
-                    }}
+                    style={fieldStyle}
                     {...props}
                 />
             )}
-        </div>
+        </label>
     );
-} 
+}

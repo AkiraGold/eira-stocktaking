@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useUpdateInventoryObject, useInventoryObjectByQr } from "@/hooks/useStocktakingItems";
 import { useOutsideInventuraQrItem } from "@/hooks/useOutsideInventuraQrItem";
 import { useStocktakingListLayout, StocktakingListLayoutProvider } from "@/contexts/StocktakingListLayoutContext";
@@ -7,6 +7,7 @@ import { useFeedScrollRestore } from "@/hooks/useFeedScrollRestore";
 import QRScannerModal from "@/components/organisms/QRScannerModal";
 import { useRouter, useSearchParams } from "next/navigation";
 import HeadingCard from "@/components/molecules/HeadingCard";
+import ListSearchDock from "@/components/molecules/ListSearchDock";
 import { ContextButton, ContextRow } from "@/components/molecules/ContextMenu";
 import SortOptionsModal from "@/components/organisms/SortOptionsModal";
 import CenteredModal from "@/components/molecules/CenteredModal";
@@ -32,7 +33,6 @@ import {
     buildStocktakingListUrl,
     buildStocktakingItemUrl,
     resolveScreenReturnTo,
-    headingBackAction,
     HOME_PATH,
 } from "@/utils/inventoryNavigation";
 
@@ -45,9 +45,8 @@ const sortOptions = [
 ];
 
 const viewModes = [
-    { mode: 'grid', icon: 'view_module' },
-    { mode: 'detailed', icon: 'view_list' },
-    { mode: 'compact', icon: 'view_agenda' }
+    { mode: "picture", icon: "view_agenda", title: "Obrázek vlevo" },
+    { mode: "detailed", icon: "photo_size_select_actual", title: "Velký obrázek nahoře" },
 ];
 
 function StocktakingListContent() {
@@ -128,31 +127,23 @@ function StocktakingListContent() {
     const [scannedQr, setScannedQr] = useState(null);
     const [apiItem, apiLoading, apiError, resolvedQr] = useInventoryObjectByQr(scannedQr, stocktakingId);
 
-    const currentViewIdx = viewModes.findIndex(vm => vm.mode === pageState.viewMode);
+    const normalizedViewMode =
+        pageState.viewMode === "detailed" ? "detailed" : "picture";
+    const currentViewIdx = Math.max(
+        0,
+        viewModes.findIndex((vm) => vm.mode === normalizedViewMode)
+    );
     const nextViewMode = () => {
         const newViewMode = viewModes[(currentViewIdx + 1) % viewModes.length].mode;
         updatePageState({ viewMode: newViewMode });
     };
 
-    const bottomBarRef = useRef(null);
-    const [bottomPadding, setBottomPadding] = useState(0);
-
     const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
     const [moveItem, setMoveItem] = useState(null);
     const [moveNewLocation, setMoveNewLocation] = useState(null);
     const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
-
-    useLayoutEffect(() => {
-        const updatePadding = () => {
-            if (bottomBarRef.current) {
-                setBottomPadding(bottomBarRef.current.offsetHeight);
-            }
-        };
-        updatePadding();
-
-        window.addEventListener("resize", updatePadding);
-        return () => window.removeEventListener("resize", updatePadding);
-    }, []);
+    const [searchDockHeight, setSearchDockHeight] = useState(0);
+    const handleSearchDockHeight = useCallback((h) => setSearchDockHeight(h || 0), []);
 
     const showActionModal = useCallback((title, message, success) => {
         setActionModalContent({ title, message, success });
@@ -347,6 +338,7 @@ function StocktakingListContent() {
             if (!isUncheckedState(item.state)) return null;
             return (
                 <QuickStateActions
+                    compact
                     pending={pendingStateIds.has(item.id)}
                     onMarkFound={() => quickSetState(item, INVENTORY_STATES.FOUND)}
                     onMarkNotFound={() => quickSetState(item, INVENTORY_STATES.NOT_FOUND)}
@@ -429,19 +421,29 @@ function StocktakingListContent() {
     }
 
     return (
-        <main className="relative min-h-screen flex flex-col items-center">
-            <div className="container" style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", padding: "1rem", paddingBottom: `calc(1rem + ${bottomPadding}px)`, flexDirection: "column", gap: "1rem" }}>
+        <main className="relative flex flex-col items-center" style={{ minHeight: "calc(100dvh - var(--bottom-nav-h, 0px))" }}>
+            <div
+                className="container"
+                style={{
+                    width: "100%",
+                    background: "var(--bg)",
+                    display: "flex",
+                    padding: "1rem",
+                    paddingBottom: searchDockHeight ? `${searchDockHeight}px` : "1rem",
+                    flexDirection: "column",
+                    gap: "1rem",
+                }}
+            >
                 <HeadingCard
-                    heading="Seznam předmětů"
-                    leftActions={[headingBackAction(backReturnTo)]}
+                    heading="Inventura"
                     rightActions={[
                         {
                             icon: viewModes[currentViewIdx].icon,
                             onClick: nextViewMode,
-                            title: 'Změnit zobrazení'
+                            title: viewModes[currentViewIdx].title || "Změnit zobrazení",
                         },
-                        { icon: "sort", onClick: () => setIsOptionsModalOpen(true) },
-                        { icon: "filter_alt", onClick: () => setIsFilterModalOpen(true) },
+                        { icon: "sort", onClick: () => setIsOptionsModalOpen(true), title: "Řazení" },
+                        { icon: "filter_alt", onClick: () => setIsFilterModalOpen(true), title: "Filtry" },
                     ]}
                 />
 
@@ -460,7 +462,7 @@ function StocktakingListContent() {
                 {error ? <div>Chyba: {error.message}</div> : null}
                 <div className="flex flex-col gap-2">
                     <StocktakingListItemViews
-                        viewMode={pageState.viewMode}
+                        viewMode={normalizedViewMode}
                         loading={loading && feedItems.length === 0}
                         appendLoading={loading && feedItems.length > 0}
                         items={feedItems}
@@ -483,45 +485,25 @@ function StocktakingListContent() {
                     canAppendMore={canAppendMore}
                     appendNextLabel={`Načíst dalších ${pageSize}`}
                 />
+
                 <div
-                    ref={bottomBarRef}
-                    className="fixed left-0 right-0 z-[100] flex justify-center backdrop-blur-md"
                     style={{
-                        bottom: "var(--bottom-nav-h, 0px)",
-                        background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.25) 20%, rgba(0,0,0,0.25) 100%)',
+                        borderRadius: 16,
+                        border: "1px dashed var(--line)",
+                        padding: 14,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
                     }}
                 >
-                    <div className="container flex items-center gap-2 p-4">
-                        <div className="flex flex-1 items-center gap-2 rounded-2xl bg-[var(--ink-soft)] p-3 text-white">
-                            <span className="material-icons-round text-white" style={{ fontSize: "16px" }}>search</span>
-                            <input
-                                type="text"
-                                placeholder="Hledat..."
-                                value={pageState.searchTerm}
-                                onChange={(e) => updatePageState({ searchTerm: e.target.value })}
-                                className="flex-1 bg-transparent border-none outline-none text-white h-4"
-                                style={{ fontSize: "16px" }}
-                            />
-                        </div>
-
-                        <button
-                            type="button"
-                            className="flex items-center gap-2 rounded-2xl bg-[var(--ink-soft)] p-3 text-white border-none cursor-pointer"
-                            onClick={() => setIsAddItemModalOpen(true)}
-                            aria-label="Přidat položku"
-                        >
-                            <span className="material-icons-round text-white" style={{ fontSize: "16px" }}>add</span>
-                        </button>
-                        <button
-                            type="button"
-                            className="flex items-center gap-2 rounded-2xl bg-[var(--ink-soft)] p-3 text-white border-none cursor-pointer"
-                            onClick={() => setIsQRModalOpen(true)}
-                            aria-label="Skenovat QR"
-                        >
-                            <span className="material-icons-round text-white" style={{ fontSize: "16px" }}>qr_code</span>
-                        </button>
+                    <div style={{ fontSize: 14, color: "var(--fg)" }}>
+                        <b>Předmět v seznamu není?</b> Založte nový, nebo ho najděte v majetku a přidejte.
                     </div>
+                    <Button icon="add" iconPosition="right" onClick={() => setIsAddItemModalOpen(true)}>
+                        Přidat položku
+                    </Button>
                 </div>
+
                 <SortOptionsModal
                     isOpen={isOptionsModalOpen}
                     onClose={() => setIsOptionsModalOpen(false)}
@@ -902,9 +884,16 @@ function StocktakingListContent() {
 
                 <ActionLoadingModal isOpen={isUpdatingItem || isAddingOutsideItem} />
 
+                <ListSearchDock
+                    value={pageState.searchTerm}
+                    onChange={(searchTerm) => updatePageState({ searchTerm })}
+                    onScanClick={() => setIsQRModalOpen(true)}
+                    onHeightChange={handleSearchDockHeight}
+                />
+
                 <UndoToast
                     toast={stateToast}
-                    bottomOffset={bottomPadding}
+                    bottomOffset={searchDockHeight}
                     onUndo={undoQuickSetState}
                     onClose={() => {
                         clearStateToastTimer();

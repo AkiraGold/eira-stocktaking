@@ -1,5 +1,6 @@
 "use client";
 
+import HeadingCard from "@/components/molecules/HeadingCard";
 import { SettingsForm } from "@/components/organisms/SettingsModal";
 import OfflineDataCard from "@/components/organisms/OfflineDataCard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -21,7 +22,7 @@ export default function ProfilePage() {
     return (
         <div className="min-h-screen flex flex-col items-center" style={{ background: "var(--bg)", padding: "1rem" }}>
             <main className="flex flex-col gap-4 container">
-                <h1 style={{ fontSize: 24, fontWeight: 800, margin: "8px 0 0", color: "var(--fg)" }}>Profil</h1>
+                <HeadingCard heading="Profil" />
 
                 <div style={{ ...card, display: "flex", alignItems: "center", gap: 12 }}>
                     <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 40, color: "var(--accent)" }}>account_circle</span>

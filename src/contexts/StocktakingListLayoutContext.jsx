@@ -15,7 +15,8 @@ export function StocktakingListLayoutProvider({ children }) {
     const [pageState, updatePageState] = usePageState(`stocktakingList_${stocktakingId}`, {
         sortBy: "id",
         sortOrder: "asc",
-        viewMode: "detailed",
+        viewMode: "picture",
+        _v: 2, // bump once to re-default viewMode to small picture
         searchTerm: "",
         filterState: { state: [], hasNote: [] },
     });
