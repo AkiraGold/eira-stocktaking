@@ -173,9 +173,19 @@ function isAuthFailure(status) {
     return status === 401 || status === 403;
 }
 
+let flushInFlight = null;
+
 /** Odešle frontu. Volá se po návratu signálu, při startu a ručně z Profilu. */
-export async function flushQueue() {
-    if (!originalFetch || state.syncing) return;
+export function flushQueue() {
+    if (flushInFlight) return flushInFlight;
+    flushInFlight = runFlushQueue().finally(() => {
+        flushInFlight = null;
+    });
+    return flushInFlight;
+}
+
+async function runFlushQueue() {
+    if (!originalFetch) return;
     await loadQueue();
     if (!queue.length || isOffline()) return;
     setState({ syncing: true, authExpired: false });
@@ -242,7 +252,9 @@ export async function flushQueue() {
             }
         }
     } finally {
-        await kvSet(CONFLICTS_KEY, conflicts);
+        try {
+            await kvSet(CONFLICTS_KEY, conflicts);
+        } catch (_e) {}
         setState({
             syncing: false,
             conflicts,
@@ -575,9 +587,13 @@ export async function downloadInventura(eventId, onProgress) {
             if (!more || !items.length) break;
             page += 1;
         }
+        const stored = await getEventItems(eventId);
+        if (stored.length < loaded) {
+            throw new Error(`Uložení do telefonu selhalo (uloženo ${stored.length} z ${loaded}).`);
+        }
         await downloadLocations();
         await downloadSupportCaches(eventId);
-        const info = { eventId: Number(eventId), at: Date.now(), count: loaded };
+        const info = { eventId: Number(eventId), at: Date.now(), count: stored.length };
         await kvSet(DOWNLOAD_KEY(eventId), info);
         return info;
     } finally {

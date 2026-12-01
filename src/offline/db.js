@@ -65,26 +65,18 @@ export async function kvGet(k) {
 }
 
 export async function kvSet(k, v) {
-    try {
-        await tx("kv", "readwrite", (s) => s.put({ k, v }));
-    } catch (_e) {
-        /* úložiště nedostupné, pokračujeme bez něj */
-    }
+    await tx("kv", "readwrite", (s) => s.put({ k, v }));
 }
 
 export async function putItems(eventId, items) {
     if (!items?.length) return;
-    try {
-        await tx("items", "readwrite", (s) => {
-            for (const it of items) {
-                if (it?.id == null) continue;
-                const { image, ...rest } = it; // fotky se do telefonu neukládají
-                s.put({ ...rest, key: itemKey(eventId, it.id), eventId: Number(eventId) });
-            }
-        });
-    } catch (_e) {
-        /* ignore */
-    }
+    await tx("items", "readwrite", (s) => {
+        for (const it of items) {
+            if (it?.id == null) continue;
+            const { image, ...rest } = it;
+            s.put({ ...rest, key: itemKey(eventId, it.id), eventId: Number(eventId) });
+        }
+    });
 }
 
 export async function getItem(eventId, id) {
