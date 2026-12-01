@@ -28,6 +28,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { playScanFeedback } from "@/utils/scanFeedback";
 import { useOfflineStatus } from "@/offline/useOfflineStatus";
 import { buildInventoryStateContextRows } from "@/components/molecules/InventoryStateContextRows";
+import { useInventuraProgress } from "@/hooks/useInventuraProgress";
 import {
     buildStocktakingNewItemUrl,
     buildStocktakingLinkItemUrl,
@@ -40,6 +41,13 @@ import {
 import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 
 const SCAN_FEED_FILTER = { state: [], hasNote: [] };
+
+const CHECKED_STATES = [
+    INVENTORY_STATES.FOUND,
+    INVENTORY_STATES.MOVED,
+    INVENTORY_STATES.NOT_FOUND,
+    INVENTORY_STATES.NEW,
+];
 
 const SCAN_NOTICE_DETAIL = "Na tomto místě je položka v inventuře už zahrnutá.";
 
@@ -141,8 +149,6 @@ export default function ScanSessionClient() {
     const [moveItem, setMoveItem] = useState(null);
     const [moveNewLocation, setMoveNewLocation] = useState(null);
     const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
-    const [isScanUserLocationModalOpen, setIsScanUserLocationModalOpen] = useState(false);
-    const [isScanUserLocationNestedOpen, setIsScanUserLocationNestedOpen] = useState(false);
 
     const { updateItem } = useUpdateInventoryObject(stocktakingId);
     const {
@@ -158,6 +164,23 @@ export default function ScanSessionClient() {
         () => resolveScreenReturnTo(searchParams, HOME_PATH),
         [searchParams]
     );
+
+    const progressScope = useMemo(() => {
+        if (!feedLocation?.building && !feedLocation?.room) return null;
+        return {
+            buildingId: feedLocation.building ?? null,
+            storeyId: feedLocation.storey ?? null,
+            roomId: feedLocation.room ?? null,
+        };
+    }, [feedLocation]);
+
+    const { byState: progressByState } = useInventuraProgress(
+        canFetch ? stocktakingId : null,
+        progressScope
+    );
+    const progressChecked = CHECKED_STATES.reduce((sum, s) => sum + (progressByState?.[s] || 0), 0);
+    const progressUnchecked = progressByState?.[INVENTORY_STATES.UNCHECKED] || 0;
+    const progressTotal = progressChecked + progressUnchecked;
     const scanReturnTo = useMemo(
         () => buildScanUrl(stocktakingId, { returnTo: backReturnTo }),
         [stocktakingId, backReturnTo]
@@ -488,7 +511,12 @@ export default function ScanSessionClient() {
     return (
         <main
             className="relative flex flex-col items-center"
-            style={{ height: "100dvh", maxHeight: "100dvh", overflow: "hidden", background: 'var(--surface)' }}
+            style={{
+                height: "100dvh",
+                maxHeight: "100dvh",
+                overflow: "hidden",
+                background: "var(--bg)",
+            }}
         >
             <div
                 className="container"
@@ -500,11 +528,12 @@ export default function ScanSessionClient() {
                     minHeight: 0,
                     padding: "1rem",
                     paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
-                    gap: "0.75rem",
+                    gap: 12,
+                    boxSizing: "border-box",
                 }}
             >
                 <HeadingCard
-                    heading="Skener inventury"
+                    heading="Skener"
                     leftActions={[headingBackAction(backReturnTo)]}
                     rightActions={[
                         {
@@ -512,104 +541,101 @@ export default function ScanSessionClient() {
                             title: "Přidat položku",
                             onClick: () => setIsAddItemModalOpen(true),
                         },
-                        {
-                            icon: "place",
-                            title: "Změnit umístění",
-                            onClick: () => setIsScanUserLocationModalOpen(true),
-                        },
                     ]}
+                    trailing={
+                        progressTotal > 0 ? (
+                            <span
+                                title="Hotovo v aktuálním umístění"
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    minHeight: 36,
+                                    padding: "0 10px",
+                                    borderRadius: 10,
+                                    border: "1px solid var(--line)",
+                                    background: "var(--surface)",
+                                    color: "var(--fg)",
+                                    fontSize: 12,
+                                    fontWeight: 700,
+                                    fontFamily: "var(--f-body)",
+                                    flexShrink: 0,
+                                }}
+                            >
+                                {progressChecked}/{progressTotal}
+                            </span>
+                        ) : null
+                    }
+                />
+
+                <UserLocationPicker
+                    label="Jsem v místnosti"
+                    onChange={(loc) => setFeedLocation(loc || getLocation())}
                 />
 
                 <div
                     style={{
                         flex: 1,
+                        minHeight: 0,
                         display: "flex",
                         flexDirection: "column",
-                        minHeight: 0,
-                        width: "100%",
+                        gap: 10,
                     }}
                 >
+                    <InlineQrScanner
+                        active={canFetch}
+                        onScan={handleScan}
+                        validate={false}
+                        wrapperStyle={{ flex: 1 }}
+                    />
                     <div
                         style={{
-                            flex: 1,
-                            minHeight: 0,
+                            borderRadius: 14,
+                            background: "var(--surface)",
+                            border: "1px solid var(--line)",
+                            padding: "10px 12px",
                             display: "flex",
-                            flexDirection: "column",
-                            gap: "0.5rem",
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 10,
+                            flexShrink: 0,
                         }}
                     >
-                        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-                            <InlineQrScanner
-                                active={canFetch}
-                                onScan={handleScan}
-                                validate={false}
-                                wrapperStyle={{ flex: 1 }}
-                            />
-                        </div>
-                        <div
-                            style={{
-                                borderRadius: 14,
-                                background: "var(--surface-2)",
-                                padding: "0.65rem 0.75rem",
-                                display: "flex",
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: 10,
-                                flexShrink: 0,
-                            }}
-                        >
-                            <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
-                                {scanPending ? (
-                                    <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--muted)", fontSize: 14 }}>
-                                        <div
-                                            className="animate-spin rounded-full h-6 w-6"
-                                            style={{ border: "2px solid var(--line)", borderTopColor: "var(--accent)" }}
-                                        />
-                                        Vyhledávám položku…
-                                    </div>
-                                ) : lastScannedItem ? (
+                        <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
+                            {scanPending ? (
+                                <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--muted)", fontSize: 14 }}>
                                     <div
-                                        style={{
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
-                                            whiteSpace: "nowrap",
-                                            minWidth: 0,
-                                        }}
-                                        title={lastScannedItem.name}
-                                    >
-                                        <CardItemName>{lastScannedItem.name}</CardItemName>
-                                    </div>
-                                ) : (
-                                    <div style={{ fontSize: 13, color: "var(--muted)" }}>Naskenujte QR kód položky.</div>
-                                )}
-                            </div>
-                            <button
-                                type="button"
-                                aria-label="Zobrazit seznam"
-                                onClick={() => setScannerCollapsed(true)}
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: 6,
-                                    padding: "8px 14px",
-                                    borderRadius: 999,
-                                    border: "1px solid var(--line)",
-                                    background: 'var(--surface)',
-                                    cursor: "pointer",
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    color: "var(--fg)",
-                                    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                                    flexShrink: 0,
-                                }}
-                            >
-                                <span className="material-icons-round" style={{ fontSize: 20 }}>
-                                    expand_less
-                                </span>
-                                Seznam
-                            </button>
+                                        className="animate-spin rounded-full h-6 w-6"
+                                        style={{ border: "2px solid var(--line)", borderTopColor: "var(--accent)" }}
+                                    />
+                                    Vyhledávám položku…
+                                </div>
+                            ) : lastScannedItem ? (
+                                <div
+                                    style={{
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                        whiteSpace: "nowrap",
+                                        minWidth: 0,
+                                    }}
+                                    title={lastScannedItem.name}
+                                >
+                                    <CardItemName>{lastScannedItem.name}</CardItemName>
+                                </div>
+                            ) : (
+                                <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                                    Naskenujte QR kód položky
+                                </div>
+                            )}
                         </div>
+                        <Button
+                            variant="secondary"
+                            icon="expand_less"
+                            iconPosition="right"
+                            onClick={() => setScannerCollapsed(true)}
+                            style={{ flex: "none" }}
+                        >
+                            Seznam
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -722,37 +748,6 @@ export default function ScanSessionClient() {
                     />
                 </div>
             </div>
-
-                <CenteredModal
-                    isOpen={isScanUserLocationModalOpen}
-                    onClose={() => {
-                        setIsScanUserLocationNestedOpen(false);
-                        setIsScanUserLocationModalOpen(false);
-                    }}
-                    title="Aktuální umístění"
-                    disableClickAway={isScanUserLocationNestedOpen}
-                >
-                    <div style={modalStack}>
-                        <UserLocationPicker
-                            onChange={(loc) => setFeedLocation(loc)}
-                            onModalOpen={() => setIsScanUserLocationNestedOpen(true)}
-                            onModalClose={() => setIsScanUserLocationNestedOpen(false)}
-                        />
-                        <div style={modalActions}>
-                            <Button
-                                variant="secondary"
-                                icon="close"
-                                iconPosition="right"
-                                onClick={() => {
-                                    setIsScanUserLocationNestedOpen(false);
-                                    setIsScanUserLocationModalOpen(false);
-                                }}
-                            >
-                                Zavřít
-                            </Button>
-                        </div>
-                    </div>
-                </CenteredModal>
 
                 <CenteredModal
                     isOpen={isAddItemModalOpen}

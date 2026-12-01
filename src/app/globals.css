@@ -32,6 +32,7 @@
   --skeleton: #e6eae8;
   --skeleton-hi: #f3f5f4;
   --overlay: rgba(0, 0, 0, 0.42);
+  --cam: #0b1110;
 
   --ink: var(--fg);
   --ink-soft: #1b2422;
@@ -101,6 +102,7 @@
     --skeleton: #2a3330;
     --skeleton-hi: #33403c;
     --overlay: rgba(0, 0, 0, 0.55);
+    --cam: #050807;
     --ink-soft: #1a2421;
     color-scheme: dark;
   }
@@ -130,6 +132,7 @@
   --skeleton: #2a3330;
   --skeleton-hi: #33403c;
   --overlay: rgba(0, 0, 0, 0.55);
+  --cam: #050807;
   --ink-soft: #1a2421;
   color-scheme: dark;
 }

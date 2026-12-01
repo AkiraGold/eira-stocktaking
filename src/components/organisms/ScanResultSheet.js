@@ -66,6 +66,16 @@ export default function ScanResultSheet({
         >
             {sheet && item ? (
                 <>
+                    <div
+                        aria-hidden="true"
+                        style={{
+                            width: 36,
+                            height: 4,
+                            borderRadius: 2,
+                            background: "var(--line)",
+                            margin: "0 auto 2px",
+                        }}
+                    />
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, color: meta.color, fontWeight: 700, fontSize: 14 }}>
                             <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 20 }}>

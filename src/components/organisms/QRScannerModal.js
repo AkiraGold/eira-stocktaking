@@ -136,6 +136,7 @@ export default function QRScannerModal({ isOpen, onClose, onScan, validate }) {
                         />
                     )}
                     <div
+                        aria-hidden="true"
                         style={{
                             position: "absolute",
                             top: "50%",
@@ -143,13 +144,15 @@ export default function QRScannerModal({ isOpen, onClose, onScan, validate }) {
                             width: "min(60vw, 200px)",
                             height: "min(60vw, 200px)",
                             transform: "translate(-50%, -50%)",
-                            border: "2px solid var(--accent)",
-                            borderRadius: 12,
-                            boxSizing: "border-box",
                             pointerEvents: "none",
                             boxShadow: "0 0 0 9999px rgba(0,0,0,0.28)",
                         }}
-                    />
+                    >
+                        <i style={{ position: "absolute", top: 0, left: 0, width: 28, height: 28, borderColor: "var(--accent)", borderStyle: "solid", borderWidth: "3px 0 0 3px", borderRadius: "10px 0 0 0" }} />
+                        <i style={{ position: "absolute", top: 0, right: 0, width: 28, height: 28, borderColor: "var(--accent)", borderStyle: "solid", borderWidth: "3px 3px 0 0", borderRadius: "0 10px 0 0" }} />
+                        <i style={{ position: "absolute", bottom: 0, left: 0, width: 28, height: 28, borderColor: "var(--accent)", borderStyle: "solid", borderWidth: "0 0 3px 3px", borderRadius: "0 0 0 10px" }} />
+                        <i style={{ position: "absolute", bottom: 0, right: 0, width: 28, height: 28, borderColor: "var(--accent)", borderStyle: "solid", borderWidth: "0 3px 3px 0", borderRadius: "0 0 10px 0" }} />
+                    </div>
                 </div>
 
                 <div
