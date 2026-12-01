@@ -87,7 +87,7 @@ export default function LocationModalTrigger({
     boxSizing: "border-box",
     textAlign: "left",
     background: "var(--accent-soft)",
-    border: "none",
+    border: "1px solid color-mix(in srgb, var(--accent) 55%, var(--line))",
     borderRadius: 12,
     padding: "10px 12px",
     minHeight: 44,

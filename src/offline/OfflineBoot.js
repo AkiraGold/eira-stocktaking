@@ -9,6 +9,13 @@ if (typeof window !== "undefined") installOfflineFetch();
 
 function registerShellWorker() {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    // Dev HMR reuses chunk URLs; cache-first SW would keep serving broken mid-edit bundles.
+    if (process.env.NODE_ENV === "development") {
+        navigator.serviceWorker.getRegistrations?.().then((regs) => {
+            regs.forEach((r) => r.unregister());
+        });
+        return;
+    }
     const secure =
         window.location.protocol === "https:" ||
         window.location.hostname === "localhost" ||

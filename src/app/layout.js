@@ -1,4 +1,3 @@
-import { Archivo, Manrope } from "next/font/google";
 import "./globals.css";
 import AuthGuard from "@/components/AuthGuard";
 import InventuraGuard from "@/components/InventuraGuard";
@@ -6,21 +5,7 @@ import BottomNav from "@/components/organisms/BottomNav";
 import OfflineBoot from "@/offline/OfflineBoot";
 import ConnectionStatus from "@/components/organisms/ConnectionStatus";
 import ThemeBoot from "@/components/ThemeBoot";
-import { brandThemeStyle } from "@/utils/brandTheme";
-
-const archivo = Archivo({
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-});
+import { brandThemeCss } from "@/utils/brandTheme";
 
 export const metadata = {
   title: "EIRA Stocktaking",
@@ -33,17 +18,13 @@ export const dynamic = "force-dynamic";
 const themeInitScript = `(function(){try{var t=localStorage.getItem("settings_theme");var r=document.documentElement;if(t==="light"||t==="dark")r.setAttribute("data-theme",t);else r.removeAttribute("data-theme");}catch(e){}})();`;
 
 export default function RootLayout({ children }) {
-  const brandStyle = brandThemeStyle();
+  const brandCss = brandThemeCss();
 
   return (
-    <html
-      lang="cs"
-      className={`${archivo.variable} ${manrope.variable}`}
-      style={brandStyle}
-      suppressHydrationWarning
-    >
+    <html lang="cs" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {brandCss ? <style dangerouslySetInnerHTML={{ __html: brandCss }} /> : null}
       </head>
       <body className="antialiased">
         <ThemeBoot />
