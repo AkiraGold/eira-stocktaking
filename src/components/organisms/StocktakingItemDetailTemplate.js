@@ -3,7 +3,7 @@ import Link from "next/link";
 import PictureInput from "@/components/molecules/PictureInput";
 import CardContainer from "@/components/atoms/CardContainer";
 import DetailCardRow from "@/components/atoms/DetailCardRow";
-import { HOME_PATH, backIconForReturnTo } from "@/utils/inventoryNavigation";
+import { HOME_PATH, backIconForReturnTo, sanitizeReturnTo } from "@/utils/inventoryNavigation";
 import LocationPicker from "@/components/organisms/LocationPicker";
 import QRCodeInput from "@/components/molecules/QRCodeInput";
 import TextInput from "@/components/atoms/TextInput";
@@ -197,7 +197,7 @@ export default function StocktakingItemDetailTemplate({
       >
         <div className="flex flex-col container" style={{ width: "100%", padding: "1rem", gap: 14, boxSizing: "border-box" }}>
           <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <Link href={returnTo} aria-label="Zpět" title="Zpět" style={backBtn}>
+            <Link href={sanitizeReturnTo(returnTo, HOME_PATH)} aria-label="Zpět" title="Zpět" style={backBtn}>
               <span className="material-icons-round" style={{ fontSize: 18 }}>
                 {backIconForReturnTo(returnTo)}
               </span>

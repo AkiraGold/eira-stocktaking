@@ -335,25 +335,34 @@ async function cachedResponse(method, path, bodyText) {
     return new Response(text, { status: 200, headers: { "Content-Type": "application/json", "X-Offline": "1" } });
 }
 
+function isUpstreamDown(res) {
+    return Boolean(res && typeof res.status === "number" && res.status >= 502);
+}
+
 async function handleApi(input, init, path, method) {
     const bodyText = typeof init?.body === "string" ? init.body : "";
     const body = method === "POST" ? parseBody(init) : {};
     const offline = isOffline();
 
-    // Změna předmětu: bez signálu do fronty.
     if (path === "/api/objects/update") {
         if (body.imgChanged) {
-            // Fotka se bez signálu neuloží.
             if (offline) return offlineError();
             return originalFetch(input, init);
         }
         if (!offline) {
             try {
                 const res = await originalFetch(input, init);
-                if (res.ok) {
-                    res.clone().json().then((saved) => putItems(body.eventId ?? body.stocktakingId, [saved])).catch(() => {});
+                if (isUpstreamDown(res)) {
+                    markOfflineIfBrowserOffline();
+                } else {
+                    if (res.ok) {
+                        res.clone()
+                            .json()
+                            .then((saved) => putItems(body.eventId ?? body.stocktakingId, [saved]))
+                            .catch(() => {});
+                    }
+                    return res;
                 }
-                return res;
             } catch (e) {
                 if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
@@ -366,10 +375,17 @@ async function handleApi(input, init, path, method) {
         if (!offline) {
             try {
                 const res = await originalFetch(input, init);
-                if (res.ok) {
-                    res.clone().json().then((data) => putItems(body.eventId, data?.items || [])).catch(() => {});
+                if (isUpstreamDown(res)) {
+                    markOfflineIfBrowserOffline();
+                } else {
+                    if (res.ok) {
+                        res.clone()
+                            .json()
+                            .then((data) => putItems(body.eventId, data?.items || []))
+                            .catch(() => {});
+                    }
+                    return res;
                 }
-                return res;
             } catch (e) {
                 if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
@@ -381,10 +397,17 @@ async function handleApi(input, init, path, method) {
         if (!offline) {
             try {
                 const res = await originalFetch(input, init);
-                if (res.ok && body.eventId) {
-                    res.clone().json().then((data) => data && putItems(body.eventId, [data])).catch(() => {});
+                if (isUpstreamDown(res)) {
+                    markOfflineIfBrowserOffline();
+                } else {
+                    if (res.ok && body.eventId) {
+                        res.clone()
+                            .json()
+                            .then((data) => data && putItems(body.eventId, [data]))
+                            .catch(() => {});
+                    }
+                    return res;
                 }
-                return res;
             } catch (e) {
                 if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
@@ -394,12 +417,13 @@ async function handleApi(input, init, path, method) {
         return json({ message: "Předmět není v datech staženích do telefonu.", offline: true }, 404);
     }
 
-    // path may include ?query for progress cache key
     const pathForCacheMatch = path.split("?")[0];
     if (CACHED_READS.some((re) => re.test(pathForCacheMatch))) {
         if (!offline) {
             try {
-                return await networkThenStore(input, init, method, path, bodyText);
+                const res = await networkThenStore(input, init, method, path, bodyText);
+                if (!isUpstreamDown(res)) return res;
+                markOfflineIfBrowserOffline();
             } catch (e) {
                 if (!isAbortError(e)) markOfflineIfBrowserOffline();
             }
@@ -407,10 +431,11 @@ async function handleApi(input, init, path, method) {
         return cachedResponse(method, path, bodyText);
     }
 
-    // Vše ostatní (zakládání, fotky, přílohy, mazání, propojování, majetek): jen se signálem.
     if (offline) return offlineError();
     try {
-        return await originalFetch(input, init);
+        const res = await originalFetch(input, init);
+        if (isUpstreamDown(res)) return offlineError();
+        return res;
     } catch (e) {
         if (!isAbortError(e)) markOfflineIfBrowserOffline();
         return offlineError();
@@ -532,6 +557,7 @@ export async function downloadInventura(eventId, onProgress) {
             page += 1;
         }
         await downloadLocations();
+        await downloadSupportCaches(eventId);
         const info = { eventId: Number(eventId), at: Date.now(), count: loaded };
         await kvSet(DOWNLOAD_KEY(eventId), info);
         return info;
@@ -553,7 +579,28 @@ async function downloadLocations() {
                 await get(`/api/buildings/${b.id}/storeys/${s.id}/rooms`);
             }
         }
-    } catch (_e) {
-        /* místnosti nejsou nutné ke stažení předmětů */
-    }
+    } catch (_e) {}
+}
+
+async function downloadSupportCaches(eventId) {
+    const get = (path) => networkThenStore(path, { method: "GET", headers: authHeaders() }, "GET", path, "");
+    const post = (path, body) => {
+        const bodyText = JSON.stringify(body);
+        return networkThenStore(
+            path,
+            { method: "POST", headers: authHeaders(), body: bodyText },
+            "POST",
+            path,
+            bodyText
+        );
+    };
+    try {
+        await Promise.all([
+            get("/api/user/current"),
+            get("/api/states"),
+            get("/api/object-types"),
+            get(`/api/events/${eventId}/progress`),
+            post("/api/events", { page: 0, limit: 10, sortBy: "id", sortOrder: "asc" }),
+        ]);
+    } catch (_e) {}
 }

@@ -35,16 +35,42 @@ export function scanPath(stocktakingId) {
   return `/stocktakingList/${stocktakingId}/scan`;
 }
 
+const ALLOWED_RETURN_PREFIXES = [
+  HOME_PATH,
+  "/stocktakingList",
+  "/base-items",
+  "/itemList",
+  "/profile",
+  "/newItem",
+  "/linkItem",
+];
+
+/** Only same-app relative paths — blocks //evil, https://…, javascript:… */
+export function sanitizeReturnTo(returnTo, fallback = HOME_PATH) {
+  if (returnTo == null || returnTo === "") return fallback;
+  const raw = String(returnTo).trim();
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return fallback;
+  const pathOnly = raw.split(/[?#]/, 1)[0];
+  const allowed = ALLOWED_RETURN_PREFIXES.some((prefix) => {
+    if (prefix === HOME_PATH) return pathOnly === HOME_PATH;
+    return pathOnly === prefix || pathOnly.startsWith(`${prefix}/`);
+  });
+  return allowed ? raw : fallback;
+}
+
 function withReturnTo(path, returnTo) {
-  if (!returnTo) return path;
+  const safe = sanitizeReturnTo(returnTo, "");
+  if (!safe) return path;
   const params = new URLSearchParams();
-  params.set("returnTo", returnTo);
+  params.set("returnTo", safe);
   return `${path}?${params.toString()}`;
 }
 
 function buildFormPageUrl(path, { returnTo, qr } = {}) {
   const params = new URLSearchParams();
-  if (returnTo) params.set("returnTo", returnTo);
+  const safe = sanitizeReturnTo(returnTo, "");
+  if (safe) params.set("returnTo", safe);
   if (qr) params.set("qr", String(qr).trim());
   const q = params.toString();
   return q ? `${path}?${q}` : path;
@@ -69,7 +95,8 @@ export function buildScanUrl(stocktakingId, { returnTo } = {}) {
 export function buildStocktakingItemUrl(stocktakingId, itemId, { returnTo, edit = false } = {}) {
   const params = new URLSearchParams();
   if (edit) params.set("edit", "1");
-  if (returnTo) params.set("returnTo", returnTo);
+  const safe = sanitizeReturnTo(returnTo, "");
+  if (safe) params.set("returnTo", safe);
   const q = params.toString();
   return `/stocktakingList/${stocktakingId}/${itemId}${q ? `?${q}` : ""}`;
 }
@@ -98,23 +125,23 @@ export function buildStocktakingLinkItemUrl(_stocktakingId, _opts = {}) {
 }
 
 export function resolveScreenReturnTo(searchParams, fallback = HOME_PATH) {
-  const fromQuery = searchParams?.get?.("returnTo");
-  return fromQuery || fallback;
+  return sanitizeReturnTo(searchParams?.get?.("returnTo"), fallback);
 }
 
 export function isHomeReturnTo(returnTo) {
-  return returnTo === HOME_PATH || returnTo === "";
+  const path = sanitizeReturnTo(returnTo, HOME_PATH);
+  return path === HOME_PATH || path === "";
 }
 
 export function backIconForReturnTo(returnTo) {
   return isHomeReturnTo(returnTo) ? "home" : "arrow_back";
 }
 
-/** HeadingCard left action for contextual back navigation. */
 export function headingBackAction(returnTo, { title = "Zpět" } = {}) {
+  const href = sanitizeReturnTo(returnTo, HOME_PATH);
   return {
-    icon: backIconForReturnTo(returnTo),
-    href: returnTo,
+    icon: backIconForReturnTo(href),
+    href,
     title,
   };
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { backIconForReturnTo } from "@/utils/inventoryNavigation";
+import { backIconForReturnTo, HOME_PATH, sanitizeReturnTo } from "@/utils/inventoryNavigation";
 
 const linkStyle = {
   width: 36,
@@ -16,10 +16,11 @@ const linkStyle = {
 };
 
 export default function NavBackLink({ returnTo, title = "Zpět" }) {
+  const href = sanitizeReturnTo(returnTo, HOME_PATH);
   return (
-    <Link href={returnTo} style={linkStyle} aria-label={title} title={title}>
+    <Link href={href} style={linkStyle} aria-label={title} title={title}>
       <span className="material-icons-round" style={{ fontSize: 18, lineHeight: 1 }}>
-        {backIconForReturnTo(returnTo)}
+        {backIconForReturnTo(href)}
       </span>
     </Link>
   );

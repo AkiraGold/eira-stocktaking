@@ -15,7 +15,12 @@ import Button from '@/components/atoms/Button';
 import LocationPicker from "@/components/organisms/LocationPicker";
 import CardItemName from "@/components/atoms/CardItemName";
 import { INVENTORY_STATES, resolveStateForMove, resolveStateForUpdate } from "@/utils/inventoryStates";
-import { buildStocktakingItemUrl, buildStocktakingListUrl, HOME_PATH } from "@/utils/inventoryNavigation";
+import {
+    buildStocktakingItemUrl,
+    buildStocktakingListUrl,
+    HOME_PATH,
+    resolveScreenReturnTo,
+} from "@/utils/inventoryNavigation";
 import { modalActions, modalHintStyle, modalPreviewCard, modalStack } from "@/utils/modalChrome";
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
 import UndoToast from "@/components/molecules/UndoToast";
@@ -27,9 +32,10 @@ export default function StocktakingListItemDetail() {
     const stocktakingId = parseInt(params.id);
     const itemId = parseInt(params.itemId);
     const searchParams = useSearchParams();
-    const returnTo =
-        searchParams.get("returnTo") ||
-        buildStocktakingListUrl(stocktakingId, { returnTo: HOME_PATH });
+    const returnTo = resolveScreenReturnTo(
+        searchParams,
+        buildStocktakingListUrl(stocktakingId, { returnTo: HOME_PATH })
+    );
     const wantEdit = searchParams.get('edit') === '1';
     const [editMode, setEditMode] = useState(wantEdit);
     const [prevWantEdit, setPrevWantEdit] = useState(wantEdit);

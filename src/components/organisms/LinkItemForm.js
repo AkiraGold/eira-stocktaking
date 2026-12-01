@@ -12,7 +12,7 @@ import {
   getEffectiveInvNumber,
   resolveLinkToInventuraState,
 } from "@/utils/inventoryStates";
-import { resolveScreenReturnTo, HOME_PATH } from "@/utils/inventoryNavigation";
+import { resolveScreenReturnTo, sanitizeReturnTo, HOME_PATH } from "@/utils/inventoryNavigation";
 
 export default function LinkItemForm({
   stocktakingId,
@@ -118,7 +118,7 @@ export default function LinkItemForm({
         location: editItem.location || null,
       });
       showActionModal("Hotovo", "Položka byla úspěšně přidána do inventury.", true);
-      router.push(returnTo);
+      router.push(sanitizeReturnTo(returnTo, HOME_PATH));
     } catch (error) {
       showActionModal(
         "Chyba",
