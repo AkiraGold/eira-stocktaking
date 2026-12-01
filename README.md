@@ -46,7 +46,7 @@ Brand colors are the four `THEME_*` vars in `.env` (quote hex — unquoted `#` i
 yarn dev            # http://localhost:3000
 ```
 
-Token access is expected (cookie / auth guard). Use the usual EIRA entry link (`/api/auth?token=…`) or the token flow on `/error` when testing.
+Token access is expected (HttpOnly `auth_token` cookie; the Next `/api` proxy attaches Bearer upstream). Use the usual EIRA entry link (`/api/auth?token=…`) or paste a token on `/error` when testing. Logout clears the cookie via `DELETE /api/auth`.
 
 ## Scripts
 
