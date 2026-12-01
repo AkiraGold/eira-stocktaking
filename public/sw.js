@@ -1,13 +1,13 @@
 /* EIRA stocktaking — shell + static cache for reopen without network. */
-const SHELL = "eira-shell-v1";
-const STATIC = "eira-static-v1";
+const SHELL = "eira-shell-v2";
+const STATIC = "eira-static-v2";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => cache.add(OFFLINE_URL))
+      .then((cache) => cache.addAll([OFFLINE_URL, "/fonts/MaterialIconsRound.woff2"]))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -30,7 +30,7 @@ function isApi(url) {
 
 function isStaticAsset(url, request) {
   if (url.pathname.startsWith("/_next/static/")) return true;
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") return true;
+  if (url.pathname.startsWith("/fonts/")) return true;
   const dest = request.destination;
   return dest === "script" || dest === "style" || dest === "font" || dest === "worker";
 }
@@ -78,12 +78,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
-    if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-      event.respondWith(cacheFirst(request));
-    }
-    return;
-  }
+  if (url.origin !== self.location.origin) return;
 
   if (isApi(url)) return;
 

@@ -36,7 +36,7 @@ export async function GET(request) {
       status: 302,
       headers: {
         'Location': '/',
-        'Set-Cookie': `auth_token=${token}; Path=/; Max-Age=86400; SameSite=Lax; ${protocol === 'https' ? 'Secure;' : ''}`
+        'Set-Cookie': `auth_token=${encodeURIComponent(token)}; Path=/; Max-Age=86400; SameSite=Lax; ${protocol === 'https' ? 'Secure;' : ''}`
       }
     });
     

@@ -31,7 +31,13 @@ function buildForwardHeaders(requestHeaders) {
       .map((c) => c.trim())
       .find((c) => c.startsWith("auth_token="));
     if (tokenCookie) {
-      const token = tokenCookie.slice("auth_token=".length);
+      const raw = tokenCookie.slice("auth_token=".length);
+      let token = raw;
+      try {
+        token = decodeURIComponent(raw);
+      } catch {
+        token = raw;
+      }
       if (token) {
         headers.set("authorization", `Bearer ${token}`);
       }

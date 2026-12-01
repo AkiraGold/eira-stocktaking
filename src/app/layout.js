@@ -1,3 +1,4 @@
+import { Archivo, Manrope } from "next/font/google";
 import "./globals.css";
 import AuthGuard from "@/components/AuthGuard";
 import InventuraGuard from "@/components/InventuraGuard";
@@ -6,6 +7,20 @@ import OfflineBoot from "@/offline/OfflineBoot";
 import ConnectionStatus from "@/components/organisms/ConnectionStatus";
 import ThemeBoot from "@/components/ThemeBoot";
 import { brandThemeStyle } from "@/utils/brandTheme";
+
+const archivo = Archivo({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-archivo",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata = {
   title: "EIRA Stocktaking",
@@ -21,16 +36,14 @@ export default function RootLayout({ children }) {
   const brandStyle = brandThemeStyle();
 
   return (
-    <html lang="cs" style={brandStyle} suppressHydrationWarning>
+    <html
+      lang="cs"
+      className={`${archivo.variable} ${manrope.variable}`}
+      style={brandStyle}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-        <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
       </head>
       <body className="antialiased">
         <ThemeBoot />

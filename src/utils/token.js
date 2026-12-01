@@ -4,11 +4,17 @@ const TOKEN_KEY = 'auth_token';
 export const getAuthToken = () => {
   if (typeof window === 'undefined') return null;
   
-  // Get token from cookies only
   const cookies = document.cookie.split(';');
   for (const cookie of cookies) {
-    const [name, value] = cookie.trim().split('=');
-    if (name === TOKEN_KEY) {
+    const trimmed = cookie.trim();
+    const eq = trimmed.indexOf('=');
+    if (eq < 0) continue;
+    const name = trimmed.slice(0, eq);
+    if (name !== TOKEN_KEY) continue;
+    const value = trimmed.slice(eq + 1);
+    try {
+      return decodeURIComponent(value);
+    } catch {
       return value;
     }
   }
@@ -18,9 +24,8 @@ export const getAuthToken = () => {
 
 export const setAuthToken = (token) => {
   if (typeof window === 'undefined') return;
-  // Set token as cookie - only use Secure flag for HTTPS
   const isSecure = window.location.protocol === 'https:';
-  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=86400; SameSite=Lax; ${isSecure ? 'Secure;' : ''}`;
+  document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax; ${isSecure ? 'Secure;' : ''}`;
 };
 
 export const clearAuthToken = () => {
