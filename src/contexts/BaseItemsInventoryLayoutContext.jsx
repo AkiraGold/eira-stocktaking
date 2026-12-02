@@ -22,7 +22,7 @@ import {
     parsePagedFeedPage,
 } from "@/utils/feedPagination";
 
-const BASE_ITEMS_FEED_CACHE_VERSION = 10;
+const BASE_ITEMS_FEED_CACHE_VERSION = 11;
 
 const BaseItemsInventoryLayoutContext = createContext(null);
 
@@ -118,9 +118,11 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
 
     const feedRequestId = useRef(0);
     const appendLock = useRef(false);
+    const itemsCacheKeyRef = useRef(null);
 
     const persistFeedState = useCallback(() => {
         if (typeof window === "undefined") return;
+        if (itemsCacheKeyRef.current !== cacheKey) return;
         if (loading && items.length === 0) return;
         try {
             sessionStorage.setItem(
@@ -184,6 +186,8 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         async (pageIndex0) => {
             if (!locationInitialized) return;
             const id = ++feedRequestId.current;
+            const requestCacheKey = cacheKey;
+            itemsCacheKeyRef.current = null;
             setViewPageIndex(pageIndex0);
             setItems([]);
             setLoading(true);
@@ -191,6 +195,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
             try {
                 const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(pageIndex0);
                 if (id !== feedRequestId.current) return;
+                itemsCacheKeyRef.current = requestCacheKey;
                 setTotal(resolvedTotal);
                 setItems(pageItems);
                 setNextAppendPage0(pageIndex0 + 1);
@@ -201,7 +206,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
                 if (id === feedRequestId.current) setLoading(false);
             }
         },
-        [locationInitialized, loadPageFromApi]
+        [locationInitialized, loadPageFromApi, cacheKey]
     );
 
     const appendNextChunk = useCallback(async () => {
@@ -210,12 +215,14 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         if (appendLock.current) return;
         appendLock.current = true;
         const id = ++feedRequestId.current;
+        const requestCacheKey = cacheKey;
         const pageToFetch = nextAppendPage0;
         setLoading(true);
         setError(null);
         try {
             const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(pageToFetch);
             if (id !== feedRequestId.current) return;
+            itemsCacheKeyRef.current = requestCacheKey;
             setTotal(resolvedTotal);
             setItems((prev) => mergeFeedPageIntoItems(prev, pageItems));
             setNextAppendPage0((p) => p + 1);
@@ -226,7 +233,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
             appendLock.current = false;
             if (id === feedRequestId.current) setLoading(false);
         }
-    }, [locationInitialized, loadPageFromApi, nextAppendPage0, total, pageSize]);
+    }, [locationInitialized, loadPageFromApi, nextAppendPage0, total, pageSize, cacheKey]);
 
     const goToPage1Based = useCallback(
         (page1Based) => {
@@ -253,43 +260,51 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
 
     useLayoutEffect(() => {
         let cancelled = false;
-        (async () => {
+
+        if (typeof window !== "undefined") {
+            const cachedRaw = sessionStorage.getItem(cacheKey);
+            if (cachedRaw) {
+                try {
+                    const cached = JSON.parse(cachedRaw);
+                    const cachedItems = Array.isArray(cached.items) ? cached.items : [];
+                    const vp = Number(cached.viewPageIndex);
+                    if (cachedItems.length > 0 && Number.isInteger(vp) && vp >= 0) {
+                        const nap = Number(cached.nextAppendPage0);
+                        const derivedNext =
+                            Number.isInteger(nap) && nap >= 0
+                                ? nap
+                                : Math.max(vp + 1, Math.ceil(cachedItems.length / pageSize));
+                        itemsCacheKeyRef.current = cacheKey;
+                        setItems(cachedItems);
+                        setTotal(Number(cached.total) || 0);
+                        setViewPageIndex(vp);
+                        setNextAppendPage0(derivedNext);
+                        setHasMore(Boolean(cached.hasMoreNext));
+                        setError(null);
+                        return () => {
+                            cancelled = true;
+                        };
+                    }
+                } catch (_e) {}
+            }
+        }
+
+        itemsCacheKeyRef.current = null;
+        setItems([]);
+        setTotal(0);
+        setViewPageIndex(0);
+        setNextAppendPage0(0);
+        setHasMore(true);
+
+        if (!locationInitialized) {
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        void (async () => {
             await Promise.resolve();
             if (cancelled) return;
-
-            if (typeof window !== "undefined") {
-                const cachedRaw = sessionStorage.getItem(cacheKey);
-                if (cachedRaw) {
-                    try {
-                        const cached = JSON.parse(cachedRaw);
-                        const cachedItems = Array.isArray(cached.items) ? cached.items : [];
-                        const vp = Number(cached.viewPageIndex);
-                        if (cachedItems.length > 0 && Number.isInteger(vp) && vp >= 0) {
-                            const nap = Number(cached.nextAppendPage0);
-                            const derivedNext =
-                                Number.isInteger(nap) && nap >= 0
-                                    ? nap
-                                    : Math.max(vp + 1, Math.ceil(cachedItems.length / pageSize));
-                            setItems(cachedItems);
-                            setTotal(Number(cached.total) || 0);
-                            setViewPageIndex(vp);
-                            setNextAppendPage0(derivedNext);
-                            setHasMore(Boolean(cached.hasMoreNext));
-                            setError(null);
-                            return;
-                        }
-                    } catch (_e) {}
-                }
-            }
-
-            setItems([]);
-            setTotal(0);
-            setViewPageIndex(0);
-            setNextAppendPage0(0);
-            setHasMore(true);
-
-            if (!locationInitialized) return;
-
             void replaceToPage0Ref.current(0);
         })();
 
