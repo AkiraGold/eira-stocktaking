@@ -14,7 +14,7 @@ import StocktakingItemDetailTemplate from "@/components/organisms/StocktakingIte
 import Button from '@/components/atoms/Button';
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
 import { modalHintStyle, modalStack } from "@/utils/modalChrome";
-import { resolveScreenReturnTo } from "@/utils/inventoryNavigation";
+import { ASSETS_PATH, resolveScreenReturnTo } from "@/utils/inventoryNavigation";
 
 
 export default function ItemListDetail() {
@@ -22,7 +22,7 @@ export default function ItemListDetail() {
     const router = useRouter();
     const itemId = params.itemId;
     const searchParams = useSearchParams();
-    const returnTo = resolveScreenReturnTo(searchParams, "/");
+    const returnTo = resolveScreenReturnTo(searchParams, ASSETS_PATH);
     const wantEdit = searchParams.get('edit') === '1';
     const [editMode, setEditMode] = useState(wantEdit);
     const [prevWantEdit, setPrevWantEdit] = useState(wantEdit);

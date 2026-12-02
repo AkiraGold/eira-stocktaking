@@ -16,6 +16,8 @@ import UserLocationPicker from "@/components/organisms/UserLocationPicker";
 import { useBaseItemsInventoryLayout } from "@/contexts/BaseItemsInventoryLayoutContext";
 import { useInventoryMembership } from "@/hooks/useInventoryMembership";
 import {
+  ASSETS_PATH,
+  buildBaseItemUrl,
   buildStocktakingNewItemUrl,
   buildStocktakingItemUrl,
 } from "@/utils/inventoryNavigation";
@@ -31,7 +33,7 @@ const sortOptions = [
     { label: "Popisek", value: "description" },
 ];
 
-const RETURN_TO = "/base-items";
+const RETURN_TO = ASSETS_PATH;
 
 export default function BaseItemsPage() {
     const router = useRouter();
@@ -97,12 +99,12 @@ export default function BaseItemsPage() {
             <ContextRow
                 icon="edit"
                 label="Upravit"
-                action={() => router.push(`/itemList/${item.id}?edit=1`)}
+                action={() => router.push(buildBaseItemUrl(item.id, { returnTo: RETURN_TO, edit: true }))}
             />
             <ContextRow
                 icon="visibility"
                 label="Zobrazit detail"
-                action={() => router.push(`/itemList/${item.id}`)}
+                action={() => router.push(buildBaseItemUrl(item.id, { returnTo: RETURN_TO }))}
             />
         </ContextButton>
     );
@@ -159,7 +161,7 @@ export default function BaseItemsPage() {
     const renderCard = (item) => (
         <Link
             key={item.id}
-            href={`/itemList/${item.id}`}
+            href={buildBaseItemUrl(item.id, { returnTo: RETURN_TO })}
             scroll={false}
             onClick={() => {
                 persistFeedState();

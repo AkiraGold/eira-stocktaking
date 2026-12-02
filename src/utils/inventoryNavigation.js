@@ -114,6 +114,15 @@ export function buildStocktakingNewItemUrl(stocktakingId, { returnTo, qr } = {})
 /** Propojení existujícího předmětu se od kroku 4 dělá na obrazovce Majetek. */
 export const ASSETS_PATH = "/base-items";
 
+export function buildBaseItemUrl(itemId, { returnTo = ASSETS_PATH, edit = false } = {}) {
+  const params = new URLSearchParams();
+  if (edit) params.set("edit", "1");
+  const safe = sanitizeReturnTo(returnTo, "");
+  if (safe) params.set("returnTo", safe);
+  const q = params.toString();
+  return `/itemList/${itemId}${q ? `?${q}` : ""}`;
+}
+
 /** Dříve /linkItem; nyní obrazovka Majetek (hledání + Přidat do inventury). */
 export function buildLinkItemUrl(_opts = {}) {
   return ASSETS_PATH;
