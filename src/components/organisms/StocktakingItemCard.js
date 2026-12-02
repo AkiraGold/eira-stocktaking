@@ -42,14 +42,16 @@ function ThumbMedia({
           ref={imageRef}
           src={imageSrc}
           alt=""
-          loading="lazy"
+          loading="eager"
+          decoding="async"
           onLoad={onLoad}
           onError={onError}
           style={{
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            display: showImage ? "block" : "none",
+            display: "block",
+            opacity: showImage ? 1 : 0,
           }}
         />
       ) : null}
@@ -177,20 +179,6 @@ export default function StocktakingItemCard({
         overflow: "hidden",
       }}
     >
-      <style jsx>{`
-        .image-placeholder-pulse {
-          animation: imagePlaceholderPulse 1.2s linear infinite;
-        }
-        @keyframes imagePlaceholderPulse {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-      `}</style>
-
       {isPicture ? (
         <>
           <ThumbMedia {...mediaProps} size={52} radius={12} />

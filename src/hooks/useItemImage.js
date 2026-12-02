@@ -84,7 +84,17 @@ export function useItemImage({
   React.useEffect(() => {
     if (!enableLazyImageFetch || itemImage) return;
     const node = containerRef.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return;
+    }
+
+    const rect = node.getBoundingClientRect();
+    const vh = typeof window !== "undefined" ? window.innerHeight : 0;
+    if (rect.bottom > -200 && rect.top < vh + 200) {
+      setIsVisible(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {

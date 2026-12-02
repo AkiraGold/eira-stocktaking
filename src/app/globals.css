@@ -298,3 +298,7 @@ textarea::placeholder {
   }
 }
 
+.image-placeholder-pulse {
+  animation: loading 1.2s linear infinite;
+}
+

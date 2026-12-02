@@ -291,15 +291,6 @@ export default function PictureInput({ label, onChange, value, editMode = false,
                     )}
                 </div>
             </picture>
-            <style jsx>{`
-                .image-placeholder-pulse {
-                    animation: imagePlaceholderPulse 1.2s linear infinite;
-                }
-                @keyframes imagePlaceholderPulse {
-                    0% { background-position: 200% 0; }
-                    100% { background-position: -200% 0; }
-                }
-            `}</style>
             <CenteredModal isOpen={messageModal.open} onClose={closeMessageModal} title={messageModal.title}>
                 <div style={modalStack}>
                     <div
