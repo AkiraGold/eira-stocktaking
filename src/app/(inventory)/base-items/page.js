@@ -222,7 +222,7 @@ export default function BaseItemsPage() {
                     ]}
                 />
 
-                <UserLocationPicker onChange={handleLocationChange} />
+                <UserLocationPicker label="Umístění" onChange={handleLocationChange} />
 
                 <div style={{ fontSize: 13, color: "var(--muted)" }}>{statusLine}</div>
 
