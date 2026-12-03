@@ -49,7 +49,7 @@ export default function StateFilterChips({
     const total =
         byState == null
             ? null
-            : Object.values(byState).reduce((sum, n) => sum + (Number(n) || 0), 0);
+            : states.reduce((sum, state) => sum + (Number(byState[state]) || 0), 0);
 
     const toggle = (state) => {
         const next = selected.includes(state)
