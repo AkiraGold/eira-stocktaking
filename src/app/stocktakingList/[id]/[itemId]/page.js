@@ -277,7 +277,7 @@ export default function StocktakingListItemDetail() {
                 editMode={editMode}
                 onEditItemChange={setEditItem}
                 onEditModeChange={() => setEditMode(!editMode)}
-                onDelete={() => setIsDeleteModalOpen(true)}
+                // onDelete={() => setIsDeleteModalOpen(true)}
                 onDuplicate={duplicateModal.open}
                 onSave={handleSave}
                 onMove={openMoveModal}
@@ -314,7 +314,7 @@ export default function StocktakingListItemDetail() {
                 onConfirm={handleDuplicateConfirm}
                 loading={duplicateLoading}
             />
-            <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
+            {/* <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
                 <div style={modalStack}>
                     <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
                     <SwipeToDelete onConfirm={async () => {
@@ -322,7 +322,7 @@ export default function StocktakingListItemDetail() {
                         await handleDelete();
                     }} />
                 </div>
-            </CenteredModal>
+            </CenteredModal> */}
             <CenteredModal isOpen={isMoveModalOpen} onClose={() => setIsMoveModalOpen(false)} title="Přesun položky" disableClickAway={isLocationPickerOpen}>
                 {item && (
                     <div style={modalStack}>

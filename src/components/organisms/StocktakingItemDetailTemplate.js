@@ -334,12 +334,12 @@ export default function StocktakingItemDetailTemplate({
                         Duplikovat
                       </button>
                     </div>
-                    <button type="button" onClick={onDelete} style={dangerBtn}>
+                    {/* <button type="button" onClick={onDelete} style={dangerBtn}>
                       <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 18 }}>
                         delete
                       </span>
                       Smazat předmět
-                    </button>
+                    </button> */}
                   </div>
                 </>
               )}

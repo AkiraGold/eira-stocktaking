@@ -185,7 +185,7 @@ export default function ItemListDetail() {
                 editMode={editMode}
                 onEditItemChange={setEditItem}
                 onEditModeChange={() => setEditMode(!editMode)}
-                onDelete={() => setIsDeleteModalOpen(true)}
+                // onDelete={() => setIsDeleteModalOpen(true)}
                 onDuplicate={duplicateModal.open}
                 onSave={handleSave}
                 showMove={false}
@@ -220,7 +220,7 @@ export default function ItemListDetail() {
                 loading={duplicateLoading}
             />
             {/* Delete Confirmation Modal */}
-            <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
+            {/* <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
                 <div style={modalStack}>
                     <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
                     <SwipeToDelete onConfirm={async () => {
@@ -228,7 +228,7 @@ export default function ItemListDetail() {
                         await handleDelete();
                     }} />
                 </div>
-            </CenteredModal>
+            </CenteredModal> */}
             {editMode && (
                 <div
                     ref={el => {
