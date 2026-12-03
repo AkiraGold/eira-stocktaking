@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import "@/offline/OfflineBoot";
-import { isAuthenticated } from "@/utils/token";
-import { loadCurrentUser } from "@/hooks/useCurrentUser";
+import { clearAuthToken, isAuthenticated } from "@/utils/token";
+import { clearCurrentUserCache, loadCurrentUser } from "@/hooks/useCurrentUser";
 
 function LoadingScreen() {
   return (
@@ -37,8 +37,8 @@ export default function AuthGuard({ children }) {
       setIsAuth(authenticated);
 
       if (!authenticated) {
-        if (pathname !== "/error" && pathname !== "/offline") {
-          router.push("/error");
+        if (pathname !== "/login" && pathname !== "/error" && pathname !== "/offline") {
+          router.push("/login");
         }
         setIsLoading(false);
         return;
@@ -53,8 +53,12 @@ export default function AuthGuard({ children }) {
       } catch (err) {
         if (err?.status === 401) {
           setIsAuth(false);
-          if (pathname !== "/error") {
-            router.push("/error");
+          clearCurrentUserCache();
+          try {
+            await clearAuthToken();
+          } catch (_e) {}
+          if (pathname !== "/login" && pathname !== "/error") {
+            router.push("/login");
           }
         } else if (pathname !== "/unavailable") {
           router.push("/unavailable");
@@ -67,7 +71,12 @@ export default function AuthGuard({ children }) {
     checkAuthAndBackend();
   }, [pathname, router]);
 
-  if (pathname === "/error" || pathname === "/offline" || pathname === "/unavailable") {
+  if (
+    pathname === "/login" ||
+    pathname === "/error" ||
+    pathname === "/offline" ||
+    pathname === "/unavailable"
+  ) {
     return children;
   }
 

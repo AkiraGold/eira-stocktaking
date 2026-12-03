@@ -6,6 +6,7 @@ const EXEMPT_EXACT_PATHS = new Set([
   "/",
   "/stocktakingList",
   "/profile",
+  "/login",
   "/error",
   "/offline",
   "/unavailable",

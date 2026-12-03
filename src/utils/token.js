@@ -43,6 +43,23 @@ export const setAuthToken = async (token) => {
   throw new Error(`Auth failed (${res.status})`);
 };
 
+export const loginWithCredentials = async (login, password) => {
+  if (typeof window === "undefined") return;
+  const res = await fetch("/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ login, password }),
+    credentials: "same-origin",
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (_e) {}
+  if (!res.ok || !data?.ok) {
+    throw new Error(data?.error || `Přihlášení selhalo (${res.status})`);
+  }
+};
+
 export const clearAuthToken = async () => {
   if (typeof window === "undefined") return;
   try {

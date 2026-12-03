@@ -1,8 +1,10 @@
-import { headers } from "next/headers";
+import { clearAuthCookieHeaders, loginCookieHeaders } from "@/utils/authCookies";
 
-const TOKEN_COOKIE = "auth_token";
-const PRESENT_COOKIE = "auth_present";
-const MAX_AGE = 86400;
+const API_BASE_URL = (process.env.API_BASE_URL || "http://localhost:8080")
+  .trim()
+  .replace(/\/$/, "");
+const EIRA_LOGIN_URL = `${API_BASE_URL}/eira/api/v1.0/login`;
+const EIRA_USER_URL = `${API_BASE_URL}/eira/api/v1.0/inventory/user/current`;
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = 20;
@@ -33,6 +35,22 @@ function takeAuthAttempt(request) {
   return { ok: true };
 }
 
+function isSameOriginPost(request) {
+  const host = request.headers.get("host");
+  if (!host) return false;
+  const check = (raw) => {
+    if (!raw) return false;
+    try {
+      return new URL(raw).host === host;
+    } catch {
+      return false;
+    }
+  };
+  if (check(request.headers.get("origin"))) return true;
+  if (check(request.headers.get("referer"))) return true;
+  return false;
+}
+
 function redirectWithCookies(location, cookieHeaders) {
   const responseHeaders = new Headers({ Location: location });
   for (const cookie of cookieHeaders) {
@@ -41,7 +59,18 @@ function redirectWithCookies(location, cookieHeaders) {
   return new Response(null, { status: 303, headers: responseHeaders });
 }
 
-function rateLimitedResponse(retryAfterSec) {
+function jsonWithCookies(status, body, cookieHeaders = []) {
+  const responseHeaders = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
+  for (const cookie of cookieHeaders) {
+    responseHeaders.append("Set-Cookie", cookie);
+  }
+  return new Response(JSON.stringify(body), { status, headers: responseHeaders });
+}
+
+function rateLimitedResponse(retryAfterSec, asJson) {
+  if (asJson) {
+    return jsonWithCookies(429, { ok: false, error: "Too many auth attempts" });
+  }
   return new Response("Too many auth attempts", {
     status: 429,
     headers: {
@@ -51,78 +80,152 @@ function rateLimitedResponse(retryAfterSec) {
   });
 }
 
-async function secureFlag() {
-  const headersList = await headers();
-  const protocol = headersList.get("x-forwarded-proto") || "http";
-  return protocol === "https" ? "Secure; " : "";
-}
-
-async function loginCookies(token) {
-  const secure = await secureFlag();
-  const encoded = encodeURIComponent(token);
-  return [
-    `${TOKEN_COOKIE}=${encoded}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax; HttpOnly; ${secure}`,
-    `${PRESENT_COOKIE}=1; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax; ${secure}`,
-  ];
-}
-
-async function logoutCookies() {
-  const secure = await secureFlag();
-  return [
-    `${TOKEN_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; HttpOnly; ${secure}`,
-    `${PRESENT_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; ${secure}`,
-  ];
-}
-
-async function readTokenFromBody(request) {
+async function readAuthBody(request) {
   const contentType = request.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     try {
       const body = await request.json();
-      return typeof body?.token === "string" ? body.token.trim() : "";
+      return {
+        token: typeof body?.token === "string" ? body.token.trim() : "",
+        login: typeof body?.login === "string" ? body.login.trim() : "",
+        password: typeof body?.password === "string" ? body.password : "",
+        wantsJson: true,
+      };
     } catch {
-      return "";
+      return { token: "", login: "", password: "", wantsJson: true };
     }
   }
   try {
     const form = await request.formData();
-    const value = form.get("token");
-    return typeof value === "string" ? value.trim() : "";
+    const token = form.get("token");
+    const login = form.get("login");
+    const password = form.get("password");
+    return {
+      token: typeof token === "string" ? token.trim() : "",
+      login: typeof login === "string" ? login.trim() : "",
+      password: typeof password === "string" ? password : "",
+      wantsJson: false,
+    };
   } catch {
-    return "";
+    return { token: "", login: "", password: "", wantsJson: false };
   }
 }
 
-async function loginFromToken(request, token) {
+async function tokenIsAcceptedByApi(token) {
+  try {
+    const upstream = await fetch(EIRA_USER_URL, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+    });
+    return upstream.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function loginFromToken(request, token, wantsJson) {
   const limit = takeAuthAttempt(request);
-  if (!limit.ok) return rateLimitedResponse(limit.retryAfterSec);
-  if (!token) return redirectWithCookies("/error", []);
-  return redirectWithCookies("/", await loginCookies(token));
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterSec, wantsJson);
+  if (!token) {
+    return wantsJson
+      ? jsonWithCookies(400, { ok: false, error: "Token is required" })
+      : redirectWithCookies("/login", []);
+  }
+  if (!(await tokenIsAcceptedByApi(token))) {
+    return wantsJson
+      ? jsonWithCookies(401, { ok: false, error: "Invalid or expired token" })
+      : redirectWithCookies("/login", []);
+  }
+  const cookies = loginCookieHeaders(token, request);
+  return wantsJson
+    ? jsonWithCookies(200, { ok: true }, cookies)
+    : redirectWithCookies("/", cookies);
+}
+
+async function loginFromCredentials(request, login, password, wantsJson) {
+  const limit = takeAuthAttempt(request);
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterSec, wantsJson);
+  if (!login || !password) {
+    return wantsJson
+      ? jsonWithCookies(400, { ok: false, error: "Login and password are required" })
+      : redirectWithCookies("/login", []);
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch(EIRA_LOGIN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ login, password }),
+      cache: "no-store",
+    });
+  } catch {
+    return wantsJson
+      ? jsonWithCookies(502, { ok: false, error: "Login service unavailable" })
+      : redirectWithCookies("/login", []);
+  }
+
+  if (!upstream.ok) {
+    return wantsJson
+      ? jsonWithCookies(upstream.status === 403 ? 403 : 400, {
+          ok: false,
+          error: "Invalid login or password",
+        })
+      : redirectWithCookies("/login", []);
+  }
+
+  let data;
+  try {
+    data = await upstream.json();
+  } catch {
+    return wantsJson
+      ? jsonWithCookies(502, { ok: false, error: "Invalid login response" })
+      : redirectWithCookies("/login", []);
+  }
+
+  const token = typeof data?.logintoken === "string" ? data.logintoken.trim() : "";
+  if (!token) {
+    return wantsJson
+      ? jsonWithCookies(502, { ok: false, error: "Invalid login response" })
+      : redirectWithCookies("/login", []);
+  }
+
+  const cookies = loginCookieHeaders(token, request);
+  return wantsJson
+    ? jsonWithCookies(200, { ok: true }, cookies)
+    : redirectWithCookies("/", cookies);
 }
 
 export async function GET(request) {
   try {
     const token = new URL(request.url).searchParams.get("token")?.trim() || "";
-    return await loginFromToken(request, token);
+    return await loginFromToken(request, token, false);
   } catch (error) {
     console.error("Auth GET error:", error);
-    return redirectWithCookies("/error", []);
+    return redirectWithCookies("/login", []);
   }
 }
 
 export async function POST(request) {
   try {
-    const token = await readTokenFromBody(request);
-    return await loginFromToken(request, token);
+    if (!isSameOriginPost(request)) {
+      return jsonWithCookies(403, { ok: false, error: "Forbidden" });
+    }
+    const { token, login, password, wantsJson } = await readAuthBody(request);
+    if (login || password) {
+      return await loginFromCredentials(request, login, password, wantsJson);
+    }
+    return await loginFromToken(request, token, wantsJson);
   } catch (error) {
     console.error("Auth POST error:", error);
-    return redirectWithCookies("/error", []);
+    return redirectWithCookies("/login", []);
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request) {
   try {
-    const cookies = await logoutCookies();
+    const cookies = clearAuthCookieHeaders(request);
     const responseHeaders = new Headers({ "Content-Type": "application/json" });
     for (const cookie of cookies) {
       responseHeaders.append("Set-Cookie", cookie);

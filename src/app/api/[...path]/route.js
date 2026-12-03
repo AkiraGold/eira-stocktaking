@@ -1,3 +1,5 @@
+import { clearAuthCookieHeaders } from "@/utils/authCookies";
+
 const API_BASE_URL = (process.env.API_BASE_URL || "http://localhost:8080")
   .trim()
   .replace(/\/$/, "");
@@ -46,13 +48,6 @@ function buildForwardHeaders(requestHeaders) {
   return headers;
 }
 
-function buildExpiredAuthCookieHeaders() {
-  return [
-    "auth_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; HttpOnly",
-    "auth_present=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax",
-  ];
-}
-
 async function proxy(request, context) {
   try {
     const params = await context?.params;
@@ -74,9 +69,8 @@ async function proxy(request, context) {
     responseHeaders.delete("content-encoding");
     responseHeaders.delete("content-length");
 
-    // If backend rejects token, clear client auth cookie so UI exits quickly.
     if (upstreamResponse.status === 401) {
-      for (const cookie of buildExpiredAuthCookieHeaders()) {
+      for (const cookie of clearAuthCookieHeaders(request)) {
         responseHeaders.append("Set-Cookie", cookie);
       }
     }

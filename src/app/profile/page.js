@@ -64,7 +64,7 @@ export default function ProfilePage() {
     try {
       await clearOfflineOnLogout();
     } catch (_e) {}
-    window.location.assign("/error");
+    window.location.assign("/login");
   };
 
   return (
