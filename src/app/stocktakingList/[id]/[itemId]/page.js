@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import { useStocktakingItem, useUpdateInventoryObject, useDeleteInventoryObject, useDuplicateInventoryObject } from "@/hooks/useStocktakingItems";
+import { useStocktakingItem, useUpdateInventoryObject, useDuplicateInventoryObject } from "@/hooks/useStocktakingItems";
 import CenteredModal from "@/components/molecules/CenteredModal";
 import ActionFeedbackModal from "@/components/molecules/ActionFeedbackModal";
 import ActionLoadingModal from "@/components/molecules/ActionLoadingModal";
-import SwipeToDelete from "@/components/molecules/SwipeToDelete";
 import DuplicateIdentifierModal from "@/components/molecules/DuplicateIdentifierModal";
 import { useDuplicateItemModal } from "@/hooks/useDuplicateItemModal";
 import { useGetLocation } from "@/hooks/useLocation";
@@ -41,7 +40,6 @@ export default function StocktakingListItemDetail() {
     const [prevWantEdit, setPrevWantEdit] = useState(wantEdit);
 
     const [editItem, setEditItem] = useState(null);
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
     const [moveNewLocation, setMoveNewLocation] = useState(null);
     const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
@@ -56,7 +54,6 @@ export default function StocktakingListItemDetail() {
     const [fetchedItem, loading, error, refetchItem] = useStocktakingItem(itemId, stocktakingId);
     const [prevFetchedItem, setPrevFetchedItem] = useState(fetchedItem);
     const { updateItem, loading: updateLoading, error: updateError, success: updateSuccess } = useUpdateInventoryObject(stocktakingId);
-    const { deleteItem, loading: deleteLoading, error: deleteError, success: deleteSuccess } = useDeleteInventoryObject(stocktakingId);
     const { duplicateItem, loading: duplicateLoading } = useDuplicateInventoryObject(stocktakingId);
     const duplicateModal = useDuplicateItemModal(duplicateItem);
 
@@ -117,7 +114,7 @@ export default function StocktakingListItemDetail() {
         }
     }, [editMode, barRendered]);
 
-    const isAnyLoading = updateLoading || deleteLoading || duplicateLoading;
+    const isAnyLoading = updateLoading || duplicateLoading;
 
     const showActionModal = (title, message, success) => {
         setActionModalContent({ title, message, success });
@@ -259,16 +256,6 @@ export default function StocktakingListItemDetail() {
         }
     };
 
-    const handleDelete = async () => {
-        if (!editItem) return;
-        const result = await deleteItem(editItem.id);
-        if(result) {
-            showActionModal('Hotovo', 'Položka byla úspěšně smazána.', true);
-        } else {
-            showActionModal('Chyba', 'Nepodařilo se smazat položku.', false);
-        }
-    };
-
     return (
         <>
             <StocktakingItemDetailTemplate
@@ -277,7 +264,6 @@ export default function StocktakingListItemDetail() {
                 editMode={editMode}
                 onEditItemChange={setEditItem}
                 onEditModeChange={() => setEditMode(!editMode)}
-                // onDelete={() => setIsDeleteModalOpen(true)}
                 onDuplicate={duplicateModal.open}
                 onSave={handleSave}
                 onMove={openMoveModal}
@@ -290,8 +276,6 @@ export default function StocktakingListItemDetail() {
                 onSaveNote={handleSaveNote}
                 noteSaving={noteSaving}
                 returnTo={returnTo}
-                isDeleteModalOpen={isDeleteModalOpen}
-                setIsDeleteModalOpen={setIsDeleteModalOpen}
                 bottomPadding={bottomPadding}
                 setBottomPadding={setBottomPadding}
                 barRendered={barRendered}
@@ -314,15 +298,6 @@ export default function StocktakingListItemDetail() {
                 onConfirm={handleDuplicateConfirm}
                 loading={duplicateLoading}
             />
-            {/* <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
-                <div style={modalStack}>
-                    <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
-                    <SwipeToDelete onConfirm={async () => {
-                        setIsDeleteModalOpen(false);
-                        await handleDelete();
-                    }} />
-                </div>
-            </CenteredModal> */}
             <CenteredModal isOpen={isMoveModalOpen} onClose={() => setIsMoveModalOpen(false)} title="Přesun položky" disableClickAway={isLocationPickerOpen}>
                 {item && (
                     <div style={modalStack}>

@@ -14,7 +14,7 @@ import StocktakingItemDetailTemplate from "@/components/organisms/StocktakingIte
 import Button from '@/components/atoms/Button';
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
 import { modalHintStyle, modalStack } from "@/utils/modalChrome";
-import { ASSETS_PATH, resolveScreenReturnTo } from "@/utils/inventoryNavigation";
+import { ASSETS_PATH, resolveScreenReturnTo, sanitizeReturnTo } from "@/utils/inventoryNavigation";
 
 
 export default function ItemListDetail() {
@@ -46,6 +46,7 @@ export default function ItemListDetail() {
 
     const [actionModalOpen, setActionModalOpen] = useState(false);
     const [actionModalContent, setActionModalContent] = useState({ title: '', message: '', success: false });
+    const [redirectAfterClose, setRedirectAfterClose] = useState(null);
 
     // Store the original image for comparison
     const originalImageRef = useRef(null);
@@ -166,15 +167,23 @@ export default function ItemListDetail() {
         }
     };
 
-    // Delete handler
     const handleDelete = async () => {
         if (!editItem) return;
         const result = await deleteItem(editItem.id);
-        if(result) {
+        if (result) {
             showActionModal('Hotovo', 'Položka byla úspěšně smazána.', true);
+            setRedirectAfterClose(sanitizeReturnTo(returnTo, ASSETS_PATH) || ASSETS_PATH);
         } else {
             showActionModal('Chyba', 'Nepodařilo se smazat položku.', false);
         }
+    };
+
+    const handleActionModalClose = () => {
+        setActionModalOpen(false);
+        if (!redirectAfterClose) return;
+        const path = redirectAfterClose;
+        setRedirectAfterClose(null);
+        router.replace(path);
     };
 
     return (
@@ -185,7 +194,7 @@ export default function ItemListDetail() {
                 editMode={editMode}
                 onEditItemChange={setEditItem}
                 onEditModeChange={() => setEditMode(!editMode)}
-                // onDelete={() => setIsDeleteModalOpen(true)}
+                onDelete={() => setIsDeleteModalOpen(true)}
                 onDuplicate={duplicateModal.open}
                 onSave={handleSave}
                 showMove={false}
@@ -205,7 +214,7 @@ export default function ItemListDetail() {
             {/* Action result modal for update, delete, duplicate */}
             <ActionFeedbackModal
                 isOpen={actionModalOpen}
-                onClose={() => setActionModalOpen(false)}
+                onClose={handleActionModalClose}
                 title={actionModalContent.title}
                 message={actionModalContent.message}
                 success={actionModalContent.success}
@@ -219,8 +228,7 @@ export default function ItemListDetail() {
                 onConfirm={handleDuplicateConfirm}
                 loading={duplicateLoading}
             />
-            {/* Delete Confirmation Modal */}
-            {/* <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
+            <CenteredModal title={"Opravdu chcete smazat předmět?"} isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
                 <div style={modalStack}>
                     <div style={modalHintStyle}>Tuto operaci nelze vrátit!</div>
                     <SwipeToDelete onConfirm={async () => {
@@ -228,7 +236,7 @@ export default function ItemListDetail() {
                         await handleDelete();
                     }} />
                 </div>
-            </CenteredModal> */}
+            </CenteredModal>
             {editMode && (
                 <div
                     ref={el => {
