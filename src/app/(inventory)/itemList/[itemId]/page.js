@@ -15,9 +15,11 @@ import Button from '@/components/atoms/Button';
 import PageLoadingScreen from "@/components/atoms/PageLoadingScreen";
 import { modalHintStyle, modalStack } from "@/utils/modalChrome";
 import { ASSETS_PATH, resolveScreenReturnTo, sanitizeReturnTo } from "@/utils/inventoryNavigation";
+import { useBaseItemsInventoryLayout } from "@/contexts/BaseItemsInventoryLayoutContext";
 
 
 export default function ItemListDetail() {
+    const { invalidateFeed } = useBaseItemsInventoryLayout();
     const params = useParams();
     const router = useRouter();
     const itemId = params.itemId;
@@ -171,6 +173,7 @@ export default function ItemListDetail() {
         if (!editItem) return;
         const result = await deleteItem(editItem.id);
         if (result) {
+            invalidateFeed();
             showActionModal('Hotovo', 'Položka byla úspěšně smazána.', true);
             setRedirectAfterClose(sanitizeReturnTo(returnTo, ASSETS_PATH) || ASSETS_PATH);
         } else {

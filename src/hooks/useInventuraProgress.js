@@ -3,6 +3,7 @@ import {
     fetchInventuraProgress,
     peekInventuraProgress,
     patchInventuraProgressByState,
+    isInventuraProgressFresh,
 } from "@/utils/inventuraProgressCache";
 
 function scopeKey(scope) {
@@ -49,7 +50,9 @@ export function useInventuraProgress(eventId, scope = null, refreshKey = 0) {
         let cancelled = false;
         (async () => {
             try {
-                const data = await fetchInventuraProgress(eventId, scope);
+                const data = await fetchInventuraProgress(eventId, scope, {
+                    force: refreshKey > 0,
+                });
                 if (!cancelled) {
                     setProgress({ loading: false, error: null, byState: data.byState || {}, room: null });
                 }
@@ -68,6 +71,27 @@ export function useInventuraProgress(eventId, scope = null, refreshKey = 0) {
             cancelled = true;
         };
     }, [eventId, sk, refreshKey]);
+
+    useEffect(() => {
+        if (!eventId) return undefined;
+        const onVisibility = () => {
+            if (document.visibilityState !== "visible") return;
+            const hit = peekInventuraProgress(eventId, scope);
+            if (isInventuraProgressFresh(hit)) return;
+            void fetchInventuraProgress(eventId, scope, { force: true })
+                .then((data) => {
+                    setProgress({
+                        loading: false,
+                        error: null,
+                        byState: data.byState || {},
+                        room: null,
+                    });
+                })
+                .catch(() => {});
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, [eventId, sk]);
 
     const applyStateDelta = useCallback(
         (fromState, toState) => {

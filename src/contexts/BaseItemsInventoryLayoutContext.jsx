@@ -23,6 +23,15 @@ import {
 } from "@/utils/feedPagination";
 
 const BASE_ITEMS_FEED_CACHE_VERSION = 11;
+const FEED_FRESH_MS = 30_000;
+
+function feedFirstPageFingerprint(items, pageSize, total) {
+    const ids = (Array.isArray(items) ? items : [])
+        .slice(0, pageSize)
+        .map((item) => item?.id)
+        .join(",");
+    return `${Number(total) || 0}|${ids}`;
+}
 
 const BaseItemsInventoryLayoutContext = createContext(null);
 
@@ -119,11 +128,21 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
     const feedRequestId = useRef(0);
     const appendLock = useRef(false);
     const itemsCacheKeyRef = useRef(null);
+    const cacheKeyRef = useRef(cacheKey);
+    const feedTsRef = useRef(0);
+    const revalidateInFlightRef = useRef(false);
+    const revalidateQuietlyRef = useRef(null);
+
+    useLayoutEffect(() => {
+        cacheKeyRef.current = cacheKey;
+    }, [cacheKey]);
 
     const persistFeedState = useCallback(() => {
         if (typeof window === "undefined") return;
         if (itemsCacheKeyRef.current !== cacheKey) return;
         if (loading && items.length === 0) return;
+        const ts = Date.now();
+        feedTsRef.current = ts;
         try {
             sessionStorage.setItem(
                 cacheKey,
@@ -133,7 +152,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
                     viewPageIndex,
                     nextAppendPage0,
                     hasMoreNext: hasMore,
-                    ts: Date.now(),
+                    ts,
                 })
             );
         } catch (_e) {}
@@ -258,6 +277,91 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         replaceToPage0Ref.current = replaceToPage0;
     }, [replaceToPage0]);
 
+    const itemsRef = useRef(items);
+    const totalRef = useRef(total);
+    useLayoutEffect(() => {
+        itemsRef.current = items;
+        totalRef.current = total;
+    }, [items, total]);
+
+    const revalidateQuietly = useCallback(async () => {
+        if (!locationInitialized) return;
+        if (!feedTsRef.current) return;
+        if (revalidateInFlightRef.current) return;
+        if (Date.now() - feedTsRef.current < FEED_FRESH_MS) return;
+
+        const requestCacheKey = cacheKey;
+        revalidateInFlightRef.current = true;
+        try {
+            const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(0);
+            if (cacheKeyRef.current !== requestCacheKey) return;
+
+            const nextFp = feedFirstPageFingerprint(pageItems, pageSize, resolvedTotal);
+            const prevFp = feedFirstPageFingerprint(itemsRef.current, pageSize, totalRef.current);
+            const ts = Date.now();
+            feedTsRef.current = ts;
+
+            // shortcut: only page-0 + total; deeper loaded pages refresh after next append, upgrade if multi-page drift matters
+            if (nextFp !== prevFp) {
+                itemsCacheKeyRef.current = requestCacheKey;
+                setItems(pageItems);
+                setTotal(resolvedTotal);
+                setViewPageIndex(0);
+                setNextAppendPage0(1);
+                setHasMore(hasMoreNext);
+                setError(null);
+            } else if (typeof window !== "undefined") {
+                try {
+                    const raw = sessionStorage.getItem(requestCacheKey);
+                    if (raw) {
+                        const cached = JSON.parse(raw);
+                        sessionStorage.setItem(
+                            requestCacheKey,
+                            JSON.stringify({ ...cached, ts })
+                        );
+                    }
+                } catch (_e) {}
+            }
+        } catch (_err) {
+        } finally {
+            revalidateInFlightRef.current = false;
+        }
+    }, [locationInitialized, loadPageFromApi, cacheKey, pageSize]);
+
+    useLayoutEffect(() => {
+        revalidateQuietlyRef.current = revalidateQuietly;
+    }, [revalidateQuietly]);
+
+    const invalidateFeed = useCallback(() => {
+        if (typeof window !== "undefined") {
+            try {
+                const keys = [];
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i);
+                    if (
+                        key &&
+                        (key.startsWith(`baseItemsFeedCache_v${BASE_ITEMS_FEED_CACHE_VERSION}_`) ||
+                            key.startsWith("baseItemsScroll_"))
+                    ) {
+                        keys.push(key);
+                    }
+                }
+                keys.forEach((key) => sessionStorage.removeItem(key));
+            } catch (_e) {}
+        }
+        itemsCacheKeyRef.current = null;
+        feedTsRef.current = 0;
+        setItems([]);
+        setTotal(0);
+        setViewPageIndex(0);
+        setNextAppendPage0(0);
+        setHasMore(true);
+        setError(null);
+        if (locationInitialized) {
+            void replaceToPage0(0);
+        }
+    }, [locationInitialized, replaceToPage0]);
+
     useLayoutEffect(() => {
         let cancelled = false;
 
@@ -274,13 +378,24 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
                             Number.isInteger(nap) && nap >= 0
                                 ? nap
                                 : Math.max(vp + 1, Math.ceil(cachedItems.length / pageSize));
+                        const cachedTs = Number(cached.ts) || 0;
                         itemsCacheKeyRef.current = cacheKey;
+                        feedTsRef.current = cachedTs;
                         setItems(cachedItems);
                         setTotal(Number(cached.total) || 0);
                         setViewPageIndex(vp);
                         setNextAppendPage0(derivedNext);
                         setHasMore(Boolean(cached.hasMoreNext));
                         setError(null);
+
+                        const isFresh = Date.now() - cachedTs < FEED_FRESH_MS;
+                        if (!isFresh && locationInitialized) {
+                            void (async () => {
+                                await Promise.resolve();
+                                if (cancelled) return;
+                                void revalidateQuietlyRef.current?.();
+                            })();
+                        }
                         return () => {
                             cancelled = true;
                         };
@@ -290,6 +405,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         }
 
         itemsCacheKeyRef.current = null;
+        feedTsRef.current = 0;
         setItems([]);
         setTotal(0);
         setViewPageIndex(0);
@@ -317,6 +433,24 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         persistFeedState();
     }, [persistFeedState]);
 
+    useEffect(() => {
+        const maybeRevalidate = () => {
+            if (Date.now() - feedTsRef.current < FEED_FRESH_MS) return;
+            void revalidateQuietlyRef.current?.();
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === "visible") maybeRevalidate();
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, []);
+
+    useEffect(() => {
+        if (pathname !== "/base-items") return;
+        if (Date.now() - feedTsRef.current < FEED_FRESH_MS) return;
+        void revalidateQuietly();
+    }, [pathname, revalidateQuietly]);
+
     const value = {
         pageState,
         updatePageState,
@@ -331,6 +465,7 @@ export function BaseItemsInventoryLayoutProvider({ children }) {
         hasMore,
         goToPage1Based,
         appendNextChunk,
+        invalidateFeed,
         highlightPage1Based,
         canAppendMore,
         persistFeedState,

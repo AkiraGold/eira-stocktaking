@@ -2,6 +2,11 @@ import { getAuthHeadersSafe } from "@/utils/token";
 
 const cache = new Map();
 const inflight = new Map();
+export const PROGRESS_FRESH_MS = 30_000;
+
+export function isInventuraProgressFresh(entry) {
+    return Boolean(entry?.ts && Date.now() - entry.ts < PROGRESS_FRESH_MS);
+}
 
 function normalizeScope(scope) {
     if (scope == null || scope === "") {
@@ -45,14 +50,19 @@ function buildQuery(scope) {
     return qs ? `?${qs}` : "";
 }
 
-export function fetchInventuraProgress(eventId, scope) {
+export function fetchInventuraProgress(eventId, scope, { force = false } = {}) {
     const key = cacheKey(eventId, scope);
     if (inflight.has(key)) return inflight.get(key);
+
+    const hit = cache.get(key);
+    if (!force && isInventuraProgressFresh(hit)) {
+        return Promise.resolve(hit);
+    }
 
     const empty = () => {
         const cached = cache.get(key);
         if (cached) return cached;
-        return { byState: {}, rooms: [] };
+        return { byState: {}, rooms: [], ts: 0 };
     };
 
     const promise = (async () => {
@@ -76,6 +86,7 @@ export function fetchInventuraProgress(eventId, scope) {
         const payload = {
             byState: data?.byState && typeof data.byState === "object" ? data.byState : {},
             rooms: Array.isArray(data?.rooms) ? data.rooms : [],
+            ts: Date.now(),
         };
         cache.set(key, payload);
         return payload;
@@ -108,7 +119,7 @@ export function patchInventuraProgressByState(eventId, scope, fromState, toState
     const byState = { ...hit.byState };
     if (fromState) byState[fromState] = Math.max(0, (Number(byState[fromState]) || 0) - 1);
     if (toState) byState[toState] = (Number(byState[toState]) || 0) + 1;
-    const next = { ...hit, byState };
+    const next = { ...hit, byState, ts: Date.now() };
     cache.set(key, next);
     return next;
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { OFFLINE_SYNCED_EVENT } from "@/offline/offlineFetch";
 import { getAuthHeadersSafe } from "@/utils/token";
 import { useSettings } from "@/hooks/useSettings";
@@ -20,6 +21,14 @@ const FEED_CACHE_TTL_MS = 30000;
 
 function invalidateFeedCaches() {
   clearStocktakingFeedMemoryCache();
+}
+
+function inventuraFeedFingerprint(items, pageSize, total) {
+  const slice = (Array.isArray(items) ? items : [])
+    .slice(0, pageSize)
+    .map((item) => `${item?.id ?? ""}:${item?.state ?? ""}`)
+    .join(",");
+  return `${Number(total) || 0}|${slice}`;
 }
 
 export function useStocktakingFeed({
@@ -46,6 +55,7 @@ export function useStocktakingFeed({
   }, [filterState?.state, inventoryDisplayMode]);
 
   const pageSize = itemsPerPage;
+  const pathname = usePathname();
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [viewPageIndex, setViewPageIndex] = useState(0);
@@ -76,10 +86,26 @@ export function useStocktakingFeed({
   const feedRequestId = useRef(0);
   const appendLock = useRef(false);
   const replaceToPage0Ref = useRef(null);
+  const feedTsRef = useRef(0);
+  const queryKeyRef = useRef(queryKey);
+  const revalidateInFlightRef = useRef(false);
+  const revalidateQuietlyRef = useRef(null);
+  const itemsRef = useRef(items);
+  const totalRef = useRef(total);
+
+  useLayoutEffect(() => {
+    queryKeyRef.current = queryKey;
+  }, [queryKey]);
+
+  useLayoutEffect(() => {
+    itemsRef.current = items;
+    totalRef.current = total;
+  }, [items, total]);
 
   if (feedEpoch !== prevFeedEpoch) {
     setPrevFeedEpoch(feedEpoch);
     invalidateFeedCaches();
+    feedTsRef.current = 0;
     setItems([]);
     setTotal(0);
     setViewPageIndex(0);
@@ -90,6 +116,7 @@ export function useStocktakingFeed({
 
   const reset = useCallback(() => {
     invalidateFeedCaches();
+    feedTsRef.current = 0;
     setItems([]);
     setTotal(0);
     setViewPageIndex(0);
@@ -107,7 +134,7 @@ export function useStocktakingFeed({
   }, []);
 
   const loadPageFromApi = useCallback(
-    async (pageIndex0) => {
+    async (pageIndex0, { bypassCache = false } = {}) => {
       if (!enabled || !eventId) throw new Error("feed disabled");
       const body = {
         eventId,
@@ -126,11 +153,12 @@ export function useStocktakingFeed({
       const now = Date.now();
       const cached = stocktakingFeedResponseCache.get(requestKey);
       let data;
-      if (cached && now - cached.ts < FEED_CACHE_TTL_MS) {
+      if (!bypassCache && cached && now - cached.ts < FEED_CACHE_TTL_MS) {
         data = cached.data;
-      } else if (stocktakingFeedInFlight.has(requestKey)) {
+      } else if (!bypassCache && stocktakingFeedInFlight.has(requestKey)) {
         data = await stocktakingFeedInFlight.get(requestKey);
       } else {
+        if (bypassCache) stocktakingFeedResponseCache.delete(requestKey);
         const requestPromise = fetch("/api/objects/feed", {
           method: "POST",
           headers: getAuthHeadersSafe(),
@@ -163,6 +191,7 @@ export function useStocktakingFeed({
       try {
         const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(pageIndex0);
         if (id !== feedRequestId.current) return;
+        feedTsRef.current = Date.now();
         setTotal(resolvedTotal);
         setItems(pageItems);
         setNextAppendPage0(pageIndex0 + 1);
@@ -188,6 +217,7 @@ export function useStocktakingFeed({
     try {
       const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(pageToFetch);
       if (id !== feedRequestId.current) return;
+      feedTsRef.current = Date.now();
       setTotal(resolvedTotal);
       setItems((prev) => mergeFeedPageIntoItems(prev, pageItems));
       setNextAppendPage0((p) => p + 1);
@@ -221,6 +251,43 @@ export function useStocktakingFeed({
     await replaceToPage0(viewPageIndex);
   }, [replaceToPage0, viewPageIndex]);
 
+  const revalidateQuietly = useCallback(async () => {
+    if (!enabled || !eventId) return;
+    if (!feedTsRef.current) return;
+    if (revalidateInFlightRef.current) return;
+    if (Date.now() - feedTsRef.current < FEED_CACHE_TTL_MS) return;
+
+    const requestQueryKey = queryKey;
+    revalidateInFlightRef.current = true;
+    try {
+      const { pageItems, resolvedTotal, hasMoreNext } = await loadPageFromApi(0, {
+        bypassCache: true,
+      });
+      if (queryKeyRef.current !== requestQueryKey) return;
+
+      const nextFp = inventuraFeedFingerprint(pageItems, pageSize, resolvedTotal);
+      const prevFp = inventuraFeedFingerprint(itemsRef.current, pageSize, totalRef.current);
+      feedTsRef.current = Date.now();
+
+      // shortcut: only page-0 + total/state; deeper pages refresh on next append
+      if (nextFp !== prevFp) {
+        setItems(pageItems);
+        setTotal(resolvedTotal);
+        setViewPageIndex(0);
+        setNextAppendPage0(1);
+        setHasMore(hasMoreNext);
+        setError(null);
+      }
+    } catch (_e) {
+    } finally {
+      revalidateInFlightRef.current = false;
+    }
+  }, [enabled, eventId, loadPageFromApi, queryKey, pageSize]);
+
+  useLayoutEffect(() => {
+    revalidateQuietlyRef.current = revalidateQuietly;
+  }, [revalidateQuietly]);
+
   // Po odeslání změn uložených bez signálu načíst seznam znovu (mohl platit stav jiného uživatele).
   useEffect(() => {
     const onSynced = () => {
@@ -229,6 +296,21 @@ export function useStocktakingFeed({
     window.addEventListener(OFFLINE_SYNCED_EVENT, onSynced);
     return () => window.removeEventListener(OFFLINE_SYNCED_EVENT, onSynced);
   }, [refreshFeed, enabled, eventId]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      void revalidateQuietlyRef.current?.();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !eventId) return;
+    if (pathname !== `/stocktakingList/${eventId}`) return;
+    void revalidateQuietly();
+  }, [pathname, enabled, eventId, revalidateQuietly]);
 
   useLayoutEffect(() => {
     clearLegacyFeedSessionStorage();

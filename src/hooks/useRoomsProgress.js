@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { fetchInventuraProgress, peekInventuraProgress } from "@/utils/inventuraProgressCache";
+import {
+    fetchInventuraProgress,
+    peekInventuraProgress,
+    isInventuraProgressFresh,
+} from "@/utils/inventuraProgressCache";
 
 /**
  * Postup po místnostech jedné budovy pro Přehled.
@@ -59,6 +63,22 @@ export function useRoomsProgress(eventId, buildingId, workflow) {
         return () => {
             cancelled = true;
         };
+    }, [eventId, buildingId, workflow]);
+
+    useEffect(() => {
+        if (!eventId || !buildingId) return undefined;
+        const onVisibility = () => {
+            if (document.visibilityState !== "visible") return;
+            const hit = peekInventuraProgress(eventId, buildingId);
+            if (isInventuraProgressFresh(hit)) return;
+            void fetchInventuraProgress(eventId, buildingId, { force: true })
+                .then((data) => {
+                    setState({ loading: false, rooms: mapRooms(data.rooms), error: null });
+                })
+                .catch(() => {});
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => document.removeEventListener("visibilitychange", onVisibility);
     }, [eventId, buildingId, workflow]);
 
     return state;
